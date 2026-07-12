@@ -1,14 +1,18 @@
 import PocketBase from 'pocketbase';
 import { env } from '$env/dynamic/private';
 
-export async function createPocketBaseClient() {
+export function createPocketBaseBaseClient() {
   const url = env.POCKETBASE_URL;
 
   if (!url) {
     throw new Error('POCKETBASE_URL is not set');
   }
 
-  const client = new PocketBase(url);
+  return new PocketBase(url);
+}
+
+export async function createPocketBaseClient() {
+  const client = createPocketBaseBaseClient();
   const adminEmail = env.POCKETBASE_ADMIN_EMAIL;
   const adminPassword = env.POCKETBASE_ADMIN_PASSWORD;
 
@@ -16,5 +20,11 @@ export async function createPocketBaseClient() {
     await client.admins.authWithPassword(adminEmail, adminPassword);
   }
 
+  return client;
+}
+
+export async function createPocketBaseRequestClient(cookieHeader = '') {
+  const client = createPocketBaseBaseClient();
+  client.authStore.loadFromCookie(cookieHeader);
   return client;
 }

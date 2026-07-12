@@ -13,8 +13,13 @@
     </div>
 
     <div class="grid gap-3 sm:grid-cols-2">
-      {#each ['Appetizers', 'Small plates', 'Pairings', 'Allergens'] as item}
-        <div class="rounded-[1.5rem] border border-white/10 bg-white/5 p-4 text-white">{item}</div>
+      {#each [
+        ['Appetizers', 'appetizers'],
+        ['Small plates', 'small-plates'],
+        ['Pairings', 'pairings'],
+        ['Allergens', 'allergens']
+      ] as [item, id]}
+        <div id={id} class="rounded-[1.5rem] border border-white/10 bg-white/5 p-4 text-white">{item}</div>
       {/each}
     </div>
   </div>

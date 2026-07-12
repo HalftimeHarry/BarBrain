@@ -11,6 +11,7 @@ import {
   type SeedRecord,
   wineSeed
 } from '../src/lib/seed';
+import { loadCategorySeed } from './seed-csv';
 
 const category = process.argv[2] as SeedCategory | undefined;
 
@@ -19,7 +20,7 @@ if (!category) {
   process.exit(1);
 }
 
-const seedsByCategory: Record<SeedCategory, SeedRecord[]> = {
+const builtInSeedsByCategory: Record<SeedCategory, SeedRecord[]> = {
   spirits: spiritsSeed,
   cocktails: cocktailsSeed,
   beer: beerSeed,
@@ -30,11 +31,13 @@ const seedsByCategory: Record<SeedCategory, SeedRecord[]> = {
   ingredients: ingredientsSeed
 };
 
-const records = seedsByCategory[category];
+const builtInRecords = builtInSeedsByCategory[category];
 
-if (!records) {
+if (!builtInRecords) {
   console.error(`Unknown category: ${category}`);
   process.exit(1);
 }
 
-console.log(JSON.stringify({ ok: true, category, ...summarizeSeedRecords(records), records }, null, 2));
+const { source, records } = loadCategorySeed(category, builtInRecords);
+
+console.log(JSON.stringify({ ok: true, category, source, ...summarizeSeedRecords(records), records }, null, 2));

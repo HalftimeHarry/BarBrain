@@ -21,11 +21,11 @@ export abstract class PocketBaseCollectionDefinition<TInput extends ZodTypeAny> 
 
   readonly type = 'base' as const;
   readonly system = false;
-  readonly listRule = null;
-  readonly viewRule = null;
-  readonly createRule = null;
-  readonly updateRule = null;
-  readonly deleteRule = null;
+  readonly listRule: string | null = null;
+  readonly viewRule: string | null = null;
+  readonly createRule: string | null = null;
+  readonly updateRule: string | null = null;
+  readonly deleteRule: string | null = null;
 
   protected abstract buildFields(): PocketBaseField[];
 

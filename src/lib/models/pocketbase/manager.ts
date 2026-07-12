@@ -1,11 +1,14 @@
 import type PocketBase from 'pocketbase';
 
-import type { PocketBaseCollectionDefinition } from './base-collection';
+type PocketBaseCollectionLike = {
+  name: string;
+  toPayload: () => Record<string, unknown>;
+};
 
 export class PocketBaseCollectionManager {
   constructor(private readonly client: PocketBase) {}
 
-  async ensureAll(collections: PocketBaseCollectionDefinition<any>[]) {
+  async ensureAll(collections: PocketBaseCollectionLike[]) {
     const existingCollections = await this.client.collections.getFullList({ sort: 'name' });
     const existingByName = new Map(existingCollections.map((collection) => [collection.name, collection]));
     const results: Array<{ name: string; action: 'created' | 'updated' | 'skipped' }> = [];

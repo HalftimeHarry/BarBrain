@@ -18,6 +18,9 @@
     "seed:desserts": "tsx scripts/seed-category.ts desserts",
     "seed:mocktails": "tsx scripts/seed-category.ts mocktails",
     "seed:ingredients": "tsx scripts/seed-category.ts ingredients",
+    "import:basic": "tsx scripts/import-basic.ts",
+    "import:menu": "tsx scripts/import-menu.ts",
+    "import:link-spirit-images": "tsx scripts/link-spirit-images.ts",
     "pb:setup": "tsx scripts/setup-pocketbase.ts",
     "lint": "prettier --check .",
     "format": "prettier --write ."
@@ -27,6 +30,7 @@
     "@sveltejs/kit": "^2.16.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
     "@tailwindcss/vite": "^4.0.0",
+    "@types/node": "^26.1.1",
     "autoprefixer": "^10.4.21",
     "postcss": "^8.5.6",
     "prettier": "^3.6.2",

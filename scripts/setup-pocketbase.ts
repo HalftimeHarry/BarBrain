@@ -56,6 +56,25 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(JSON.stringify({ ok: false, message: error instanceof Error ? error.message : String(error) }));
+  const err = error as {
+    message?: string;
+    status?: number;
+    data?: unknown;
+    response?: unknown;
+  };
+
+  console.error(
+    JSON.stringify(
+      {
+        ok: false,
+        message: error instanceof Error ? error.message : String(error),
+        status: err?.status,
+        data: err?.data,
+        response: err?.response
+      },
+      null,
+      2
+    )
+  );
   process.exit(1);
 });

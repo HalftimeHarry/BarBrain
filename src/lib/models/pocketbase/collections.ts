@@ -1,9 +1,13 @@
 import { boolField, editorField, fileField, jsonField, numberField, textField } from './field-helpers';
 import { PocketBaseCollectionDefinition } from './base-collection';
+import { UsersAuthCollectionDefinition } from './auth-collection';
 import {
+  userProfileInputSchema,
   barInputSchema,
+  barToolInputSchema,
   beerInputSchema,
   cocktailInputSchema,
+  condimentInputSchema,
   dessertInputSchema,
   foodInputSchema,
   importJobInputSchema,
@@ -23,6 +27,30 @@ class BarsCollectionDefinition extends PocketBaseCollectionDefinition<typeof bar
       textField('timezone'),
       editorField('notes'),
       boolField('active', true)
+    ];
+  }
+}
+
+class UserProfileCollectionDefinition extends PocketBaseCollectionDefinition<typeof userProfileInputSchema> {
+  readonly name = 'user_profile';
+  readonly inputSchema = userProfileInputSchema;
+
+  readonly listRule = 'userId = @request.auth.id || @request.auth.role = "owner" || @request.auth.role = "admin"';
+  readonly viewRule = 'userId = @request.auth.id || @request.auth.role = "owner" || @request.auth.role = "admin"';
+  readonly createRule = '@request.auth.id != ""';
+  readonly updateRule = 'userId = @request.auth.id || @request.auth.role = "owner" || @request.auth.role = "admin"';
+  readonly deleteRule = '@request.auth.role = "owner" || @request.auth.role = "admin"';
+
+  protected buildFields() {
+    return [
+      textField('userId', true, true),
+      textField('name', true),
+      textField('role', true),
+      boolField('canAccessImport', true),
+      textField('dashboardView'),
+      jsonField('dashboardCustomSelection'),
+      textField('plan'),
+      textField('billingStatus')
     ];
   }
 }
@@ -145,6 +173,40 @@ class DessertsCollectionDefinition extends PocketBaseCollectionDefinition<typeof
   }
 }
 
+class BarToolsCollectionDefinition extends PocketBaseCollectionDefinition<typeof barToolInputSchema> {
+  readonly name = 'bar_tools';
+  readonly inputSchema = barToolInputSchema;
+
+  protected buildFields() {
+    return [
+      textField('name', true),
+      textField('slug', true, true),
+      textField('category'),
+      textField('subcategory'),
+      fileField('image'),
+      editorField('notes'),
+      jsonField('tags')
+    ];
+  }
+}
+
+class CondimentsCollectionDefinition extends PocketBaseCollectionDefinition<typeof condimentInputSchema> {
+  readonly name = 'condiments';
+  readonly inputSchema = condimentInputSchema;
+
+  protected buildFields() {
+    return [
+      textField('name', true),
+      textField('slug', true, true),
+      textField('category'),
+      textField('subcategory'),
+      fileField('image'),
+      editorField('notes'),
+      jsonField('tags')
+    ];
+  }
+}
+
 class ImportJobsCollectionDefinition extends PocketBaseCollectionDefinition<typeof importJobInputSchema> {
   readonly name = 'import_jobs';
   readonly inputSchema = importJobInputSchema;
@@ -163,6 +225,8 @@ class ImportJobsCollectionDefinition extends PocketBaseCollectionDefinition<type
 }
 
 export const pocketBaseCollections = [
+  new UsersAuthCollectionDefinition(),
+  new UserProfileCollectionDefinition(),
   new BarsCollectionDefinition(),
   new SpiritsCollectionDefinition(),
   new CocktailsCollectionDefinition(),
@@ -170,5 +234,7 @@ export const pocketBaseCollections = [
   new WineCollectionDefinition(),
   new FoodCollectionDefinition(),
   new DessertsCollectionDefinition(),
+  new BarToolsCollectionDefinition(),
+  new CondimentsCollectionDefinition(),
   new ImportJobsCollectionDefinition()
 ];

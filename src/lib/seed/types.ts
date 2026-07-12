@@ -23,6 +23,7 @@ export const seedRecordSchema = z.object({
   category: z.string().min(1),
   subcategory: z.string().optional(),
   price: z.number().optional(),
+  notes: z.string().optional(),
   imageFilename: z.string().nullable().optional(),
   imageStatus: seedImageStatusSchema.default('missing'),
   enabled: z.boolean().default(true),

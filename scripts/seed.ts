@@ -11,8 +11,9 @@ import {
   type SeedRecord,
   wineSeed
 } from '../src/lib/seed';
+import { loadCategorySeed } from './seed-csv';
 
-const seedsByCategory: Record<SeedCategory, SeedRecord[]> = {
+const builtInSeedsByCategory: Record<SeedCategory, SeedRecord[]> = {
   spirits: spiritsSeed,
   cocktails: cocktailsSeed,
   beer: beerSeed,
@@ -23,9 +24,14 @@ const seedsByCategory: Record<SeedCategory, SeedRecord[]> = {
   ingredients: ingredientsSeed
 };
 
-const report = Object.entries(seedsByCategory).map(([category, records]) => ({
-  category,
-  ...summarizeSeedRecords(records)
-}));
+const report = (Object.entries(builtInSeedsByCategory) as Array<[SeedCategory, SeedRecord[]]>).map(([category, builtInRecords]) => {
+  const { source, records } = loadCategorySeed(category, builtInRecords);
+
+  return {
+    category,
+    source,
+    ...summarizeSeedRecords(records)
+  };
+});
 
 console.log(JSON.stringify({ ok: true, report }, null, 2));
