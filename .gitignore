@@ -1,0 +1,8 @@
+.svelte-kit/
+node_modules/
+build/
+.netlify/
+.env
+.env.*
+coverage/
+.DS_Store

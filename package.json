@@ -1,0 +1,46 @@
+{
+  "name": "barbrain",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "seed": "tsx scripts/seed.ts",
+    "seed:category": "tsx scripts/seed-category.ts",
+    "seed:spirits": "tsx scripts/seed-category.ts spirits",
+    "seed:cocktails": "tsx scripts/seed-category.ts cocktails",
+    "seed:beer": "tsx scripts/seed-category.ts beer",
+    "seed:wine": "tsx scripts/seed-category.ts wine",
+    "seed:food": "tsx scripts/seed-category.ts food",
+    "seed:desserts": "tsx scripts/seed-category.ts desserts",
+    "seed:mocktails": "tsx scripts/seed-category.ts mocktails",
+    "seed:ingredients": "tsx scripts/seed-category.ts ingredients",
+    "pb:setup": "tsx scripts/setup-pocketbase.ts",
+    "lint": "prettier --check .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-netlify": "^5.0.0",
+    "@sveltejs/kit": "^2.16.0",
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "@tailwindcss/vite": "^4.0.0",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "prettier": "^3.6.2",
+    "prettier-plugin-svelte": "^3.4.1",
+    "svelte": "^5.38.0",
+    "svelte-check": "^4.2.1",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "csv-parse": "^5.6.0",
+    "pocketbase": "^0.27.0",
+    "tsx": "^4.23.0",
+    "zod": "^4.4.3"
+  }
+}
