@@ -12,15 +12,36 @@ type SpiritView = {
   imageUrl: string;
 };
 
+type SpiritRecord = Record<string, unknown> & {
+  id?: string;
+  image?: string | string[];
+};
+
 function imagePathFromFilename(filename: string | undefined) {
   const trimmed = String(filename ?? '').trim();
   if (!trimmed) return '';
   return `/images/basic/${encodeURIComponent(trimmed)}`;
 }
 
-function toSpiritView(record: Record<string, unknown>): SpiritView {
+function firstImageFilename(value: unknown) {
+  if (typeof value === 'string') return value.trim();
+  if (Array.isArray(value)) {
+    const first = value.find((entry) => typeof entry === 'string' && entry.trim());
+    return typeof first === 'string' ? first.trim() : '';
+  }
+  return '';
+}
+
+function toSpiritView(
+  record: SpiritRecord,
+  resolveFileUrl: (record: SpiritRecord, filename: string) => string
+): SpiritView {
+  const imageFieldFilename = firstImageFilename(record.image);
   const imageFilename = String(record.image_filename ?? record.imageFilename ?? '').trim();
-  const imageUrl = String(record.image_url ?? record.imageUrl ?? '').trim() || imagePathFromFilename(imageFilename);
+  const imageUrl =
+    String(record.image_url ?? record.imageUrl ?? '').trim() ||
+    (imageFieldFilename ? resolveFileUrl(record, imageFieldFilename) : '') ||
+    imagePathFromFilename(imageFilename);
 
   return {
     id: String(record.id ?? ''),
@@ -37,11 +58,11 @@ function toSpiritView(record: Record<string, unknown>): SpiritView {
 export const load: PageServerLoad = async () => {
   try {
     const pb = await createPocketBaseClient();
-    const records = await pb.collection('spirits').getFullList({
+    const records = (await pb.collection('spirits').getFullList({
       sort: 'category,name'
-    });
+    })) as SpiritRecord[];
 
-    const spirits = records.map((record) => toSpiritView(record as Record<string, unknown>));
+    const spirits = records.map((record) => toSpiritView(record, (item, filename) => pb.files.getURL(item, filename)));
 
     const categories = Array.from(
       new Set(

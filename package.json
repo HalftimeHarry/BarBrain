@@ -18,6 +18,7 @@
     "seed:desserts": "tsx scripts/seed-category.ts desserts",
     "seed:mocktails": "tsx scripts/seed-category.ts mocktails",
     "seed:ingredients": "tsx scripts/seed-category.ts ingredients",
+    "seed:db": "tsx scripts/seed-pocketbase.ts",
     "import:basic": "tsx scripts/import-basic.ts",
     "import:menu": "tsx scripts/import-menu.ts",
     "import:link-spirit-images": "tsx scripts/link-spirit-images.ts",
