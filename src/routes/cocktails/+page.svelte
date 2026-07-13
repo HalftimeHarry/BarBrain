@@ -1,3 +1,13 @@
+<script lang="ts">
+  import { page } from '$app/stores';
+
+  $: activeView = $page.url.searchParams.get('view');
+
+  function withView(href: string) {
+    return activeView ? `${href}?view=${encodeURIComponent(activeView)}` : href;
+  }
+</script>
+
 <svelte:head>
   <title>Cocktails - BarBrain</title>
 </svelte:head>
@@ -13,8 +23,18 @@
     </div>
 
     <div class="grid gap-3 sm:grid-cols-2">
-      {#each ['Classic builds', 'House specs', 'Batch prep', 'Garnishes'] as item}
-        <div class="rounded-[1.5rem] border border-white/10 bg-white/5 p-4 text-white">{item}</div>
+      {#each [
+        ['Classic Favorites', 'classic-favorites'],
+        ['Guild Cocktails', 'guild-cocktails'],
+        ['Pick Me Ups', 'pick-me-ups']
+      ] as [item, id]}
+        <a
+          href={withView(`/cocktails/${id}`)}
+          class={`group rounded-[1.5rem] border p-4 transition hover:-translate-y-0.5 ${activeView === 'quick' ? 'border-emerald-200/30 bg-emerald-950/45 text-emerald-50 hover:border-emerald-200/60 hover:bg-emerald-900/60' : 'border-white/10 bg-white/5 text-white hover:border-amber-400/40 hover:bg-amber-300/10'}`}
+        >
+          <p class="font-medium">{item}</p>
+          <p class={`mt-2 text-xs uppercase tracking-[0.2em] ${activeView === 'quick' ? 'text-emerald-100/90 group-hover:text-emerald-50' : 'text-stone-400 group-hover:text-amber-100'}`}>Open category</p>
+        </a>
       {/each}
     </div>
   </div>

@@ -1,3 +1,13 @@
+<script lang="ts">
+  import { page } from '$app/stores';
+
+  $: activeView = $page.url.searchParams.get('view');
+
+  function withView(href: string) {
+    return activeView ? `${href}?view=${encodeURIComponent(activeView)}` : href;
+  }
+</script>
+
 <svelte:head>
   <title>Food - BarBrain</title>
 </svelte:head>
@@ -14,13 +24,20 @@
 
     <div class="grid gap-3 sm:grid-cols-2">
       {#each [
-        ['Appetizers', 'appetizers'],
-        ['Small plates', 'small-plates'],
-        ['Pairings', 'pairings'],
-        ['Allergens', 'allergens']
+        ['Shareables', 'shareables'],
+        ['Salads', 'salads'],
+        ['Entrees', 'entrees']
       ] as [item, id]}
-        <div id={id} class="rounded-[1.5rem] border border-white/10 bg-white/5 p-4 text-white">{item}</div>
+        <a
+          id={id}
+          href={withView(`/food/${id}`)}
+          class="group rounded-[1.5rem] border border-white/10 bg-white/5 p-4 text-white transition hover:-translate-y-0.5 hover:border-amber-400/40 hover:bg-amber-300/10"
+        >
+          <p class="font-medium">{item}</p>
+          <p class="mt-2 text-xs uppercase tracking-[0.2em] text-stone-400 group-hover:text-amber-100">Open category</p>
+        </a>
       {/each}
     </div>
   </div>
 </section>
+

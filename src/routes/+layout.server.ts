@@ -1,17 +1,15 @@
-const DASHBOARD_VIEWS = new Set(['overall', 'server', 'quick', 'custom']);
+import { ModeFactory } from '$lib/mode/mode-controller';
 
-function normalizeDashboardView(value: string) {
-  if (value === 'floor') return 'server';
-  if (value === 'service') return 'quick';
-  return value;
-}
+const DASHBOARD_VIEWS = new Set(ModeFactory.MODES);
 
 export const load = ({ locals, url }) => {
-  const requestedView = normalizeDashboardView(String(url.searchParams.get('view') ?? ''));
-  const profileView = normalizeDashboardView(String(locals.userProfile?.dashboardView ?? ''));
-  const dashboardView = DASHBOARD_VIEWS.has(requestedView)
+  const requestedViewRaw = url.searchParams.get('view');
+  const requestedView = requestedViewRaw ? ModeFactory.normalize(requestedViewRaw) : null;
+  const profileViewRaw = locals.userProfile?.dashboardView;
+  const profileView = profileViewRaw ? ModeFactory.normalize(profileViewRaw) : null;
+  const dashboardView = requestedView && DASHBOARD_VIEWS.has(requestedView)
     ? requestedView
-    : DASHBOARD_VIEWS.has(profileView)
+    : profileView && DASHBOARD_VIEWS.has(profileView)
       ? profileView
       : 'overall';
 

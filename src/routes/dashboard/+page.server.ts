@@ -2,14 +2,9 @@ import { fail, redirect } from '@sveltejs/kit';
 
 import { catalogNavigation } from '$lib/navigation';
 import { dashboardViewSchema, type DashboardView } from '$lib/models/pocketbase/schemas';
+import { ModeFactory, ModeUrlController } from '$lib/mode/mode-controller';
 
 const catalogNavigationHrefs = new Set(catalogNavigation.map((item) => item.href));
-
-function normalizeDashboardView(value: string) {
-  if (value === 'floor') return 'server';
-  if (value === 'service') return 'quick';
-  return value;
-}
 
 function normalizeDashboardSelection(values: FormDataEntryValue[]) {
   return [...new Set(values.map((value) => String(value).trim()).filter((value) => catalogNavigationHrefs.has(value)))];
@@ -46,13 +41,15 @@ export const load = async ({ locals, url }) => {
     throw redirect(303, `/?auth=login&redirectTo=${encodeURIComponent(url.pathname)}`);
   }
 
-  const requestedViewParam = normalizeDashboardView(String(url.searchParams.get('view') ?? ''));
-  const requestedView = dashboardViewSchema.safeParse(requestedViewParam).success
+  const requestedViewRaw = url.searchParams.get('view');
+  const requestedViewParam = requestedViewRaw ? ModeFactory.normalize(requestedViewRaw) : null;
+  const requestedView = requestedViewParam && dashboardViewSchema.safeParse(requestedViewParam).success
     ? (requestedViewParam as DashboardView)
     : null;
   const maintainView = url.searchParams.get('maintain') === '1';
-  const profileDashboardView = normalizeDashboardView(String(locals.userProfile?.dashboardView ?? ''));
-  const dashboardView = dashboardViewSchema.safeParse(profileDashboardView).success
+  const profileDashboardViewRaw = locals.userProfile?.dashboardView;
+  const profileDashboardView = profileDashboardViewRaw ? ModeFactory.normalize(profileDashboardViewRaw) : null;
+  const dashboardView = profileDashboardView && dashboardViewSchema.safeParse(profileDashboardView).success
     ? (profileDashboardView as DashboardView)
     : 'overall';
   const activeView = requestedView ?? dashboardView;
@@ -79,6 +76,7 @@ export const actions = {
 
     const formData = await request.formData();
     const requestedView = String(formData.get('view') ?? '').trim();
+    const requestedRedirectTo = String(formData.get('redirectTo') ?? '/dashboard').trim();
     const parsedView = dashboardViewSchema.safeParse(requestedView);
 
     if (!parsedView.success) {
@@ -91,7 +89,8 @@ export const actions = {
       return fail(500, { action: 'setView', message: error instanceof Error ? error.message : 'Unable to save dashboard view.' });
     }
 
-    throw redirect(303, `/dashboard?view=${parsedView.data}`);
+    const redirectTo = ModeUrlController.applyView(requestedRedirectTo, parsedView.data, '/dashboard');
+    throw redirect(303, redirectTo);
   },
 
   saveCustom: async ({ request, locals }) => {

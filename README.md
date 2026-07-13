@@ -31,6 +31,10 @@ Built with:
 3. Start the app with `npm run dev`.
 4. Run `npm run check` before shipping changes.
 
+Quick multi-bar bootstrap:
+
+- Run `npm run bars:bootstrap` to create/update a basic set of Guild bar records (main, patio, lounge, events).
+
 ## Stack Notes
 
 - The app shell uses a dark bartender palette tuned for mobile-first browsing.

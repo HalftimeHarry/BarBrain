@@ -4,9 +4,12 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
+    "predev": "npm run import:link-wine-images",
     "dev": "vite dev",
+    "prebuild": "npm run import:link-wine-images",
     "build": "vite build",
     "preview": "vite preview",
+    "precheck": "npm run import:link-wine-images",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "seed": "tsx scripts/seed.ts",
     "seed:category": "tsx scripts/seed-category.ts",
@@ -21,7 +24,9 @@
     "seed:db": "tsx scripts/seed-pocketbase.ts",
     "import:basic": "tsx scripts/import-basic.ts",
     "import:menu": "tsx scripts/import-menu.ts",
+    "bars:bootstrap": "tsx scripts/bootstrap-bars.ts",
     "import:link-spirit-images": "tsx scripts/link-spirit-images.ts",
+    "import:link-wine-images": "tsx scripts/link-wine-images.ts",
     "pb:setup": "tsx scripts/setup-pocketbase.ts",
     "lint": "prettier --check .",
     "format": "prettier --write ."

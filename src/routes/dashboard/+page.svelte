@@ -1,62 +1,19 @@
 <script lang="ts">
   import { catalogNavigation } from '$lib/navigation';
   import type { DashboardView } from '$lib/models/pocketbase/schemas';
+  import { DashboardModeController, ModeFactory } from '$lib/mode/mode-controller';
 
   export let data;
 
   let query = '';
 
-  const viewMetadata: Record<DashboardView, { label: string; tagline: string; description: string }> = {
-    overall: {
-      label: 'Admin',
-      tagline: 'Back-office controls',
-      description: 'Quick access to inventory and import tools.'
-    },
-    server: {
-      label: 'Server',
-      tagline: 'Merged floor and bar',
-      description: 'Detailed service controls across food and drinks.'
-    },
-    quick: {
-      label: 'Quick Server',
-      tagline: 'Fast access',
-      description: 'Jump straight to core service lists with fewer steps.'
-    },
-    custom: {
-      label: 'Custom',
-      tagline: 'Your saved layout',
-      description: 'A per-user selection stored in PocketBase and restored on sign-in.'
-    }
-  };
-
-  const inventoryItem = { href: '/inventory', icon: '📦', label: 'Inventory' };
-  const navigationWithInventory = [inventoryItem, ...catalogNavigation];
-  const navigationByLabel = new Map(navigationWithInventory.map((item) => [item.label, item]));
-
-  function orderedNavigation(labels: string[]) {
-    return labels
-      .map((label) => navigationByLabel.get(label))
-      .filter((item): item is (typeof navigationWithInventory)[number] => Boolean(item));
-  }
-
-  const serverLayout = orderedNavigation(['Food', 'Cocktails', 'Beer', 'Wine', 'Desserts', 'Favorites']);
-  const quickServerLayout = orderedNavigation(['Cocktails', 'Beer', 'Wine', 'Food', 'Desserts']);
-  $: activeView = data?.dashboardView ?? 'overall';
+  $: activeView = ModeFactory.normalize(data?.dashboardView);
   $: customSelection = data?.dashboardCustomSelection ?? [];
+  $: dashboardModeController = new DashboardModeController(activeView, catalogNavigation, customSelection);
+  $: viewMetadata = dashboardModeController.getViewMetadata();
 
-  $: selectedNavigation = catalogNavigation.filter((item) => customSelection.includes(item.href));
-  $: displayNavigation =
-    activeView === 'custom'
-      ? selectedNavigation.length > 0
-        ? selectedNavigation
-        : catalogNavigation.slice(0, 6)
-      : activeView === 'overall'
-        ? []
-      : activeView === 'server'
-        ? serverLayout
-        : activeView === 'quick'
-          ? quickServerLayout
-          : catalogNavigation;
+  $: selectedNavigation = dashboardModeController.getSelectedNavigation();
+  $: displayNavigation = dashboardModeController.getDisplayNavigation();
 
   $: filteredNavigation = displayNavigation.filter((item) => {
     const q = query.trim().toLowerCase();
@@ -64,17 +21,14 @@
     return item.label.toLowerCase().includes(q);
   });
 
-  $: customEditorNavigation = catalogNavigation.filter((item) => {
+  $: customEditorNavigation = dashboardModeController.getCustomEditorNavigation().filter((item) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return item.label.toLowerCase().includes(q);
   });
 
   function cardDescription(view: DashboardView, item: { label: string }) {
-    if (view === 'overall') return `Open ${item.label.toLowerCase()} data`;
-    if (view === 'server') return 'Detailed service guidance and reference options.';
-    if (view === 'quick') return '';
-    return `Add or remove ${item.label.toLowerCase()} from your saved layout`;
+    return dashboardModeController.getCardDescription(view, item.label);
   }
 </script>
 
@@ -169,10 +123,10 @@
               {#each filteredNavigation as item}
                 <a
                   href={item.href}
-                  class={`group rounded-[1.5rem] border border-white/10 bg-white/5 p-3 transition hover:-translate-y-0.5 hover:border-amber-400/30 hover:bg-amber-300/10 sm:p-4 ${activeView === 'quick' ? 'flex flex-col items-center text-center' : 'text-left'}`}
+                  class={`group rounded-[1.5rem] border p-3 transition hover:-translate-y-0.5 sm:p-4 ${activeView === 'quick' ? 'border-emerald-200/30 bg-emerald-950/45 text-emerald-50 hover:border-emerald-200/60 hover:bg-emerald-900/60' : 'border-white/10 bg-white/5 hover:border-amber-400/30 hover:bg-amber-300/10'} ${activeView === 'quick' ? 'flex flex-col items-center text-center' : 'text-left'}`}
                 >
                   <div class={`text-xl sm:text-2xl ${activeView === 'quick' ? 'mx-auto' : ''}`}>{item.icon ?? '🍽'}</div>
-                  <p class={`mt-2 text-sm font-medium text-white sm:mt-3 ${activeView === 'quick' ? 'text-center' : ''}`}>{item.label}</p>
+                  <p class={`mt-2 text-sm font-medium sm:mt-3 ${activeView === 'quick' ? 'text-center text-emerald-50' : 'text-white'}`}>{item.label}</p>
                   {#if activeView !== 'quick'}
                     <p class="mt-1 text-[0.7rem] leading-5 text-stone-400 sm:text-xs">{cardDescription(activeView, item)}</p>
                   {/if}

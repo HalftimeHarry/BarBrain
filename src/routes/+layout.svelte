@@ -3,67 +3,16 @@
   import { browser } from '$app/environment';
   import { page } from '$app/stores';
   import { catalogNavigation } from '$lib/navigation';
+  import { ModeController, ModeFactory, ModeUrlController } from '$lib/mode/mode-controller';
 
   export let data;
 
   let lastDebugSnapshot = '';
-  const DASHBOARD_VIEWS = ['overall', 'server', 'quick', 'custom'];
-  const modeThemes = {
-    overall: {
-      tint: 'rgba(59, 130, 246, 0.16)',
-      baseTop: '#070708',
-      baseMid: '#0d0d11',
-      baseBottom: '#111114',
-      accentBg: 'rgba(59, 130, 246, 0.78)',
-      accentBorder: 'rgba(147, 197, 253, 0.52)',
-      accentText: '#eaf2ff',
-      accentStrong: '#60a5fa',
-      chipBg: 'rgba(59, 130, 246, 0.14)',
-      chipBorder: 'rgba(147, 197, 253, 0.28)'
-    },
-    server: {
-      tint: 'rgba(245, 158, 11, 0.1)',
-      baseTop: '#040405',
-      baseMid: '#07080b',
-      baseBottom: '#0b0b0e',
-      accentBg: 'rgba(245, 158, 11, 0.78)',
-      accentBorder: 'rgba(252, 211, 77, 0.52)',
-      accentText: '#2a1702',
-      accentStrong: '#f59e0b',
-      chipBg: 'rgba(245, 158, 11, 0.14)',
-      chipBorder: 'rgba(252, 211, 77, 0.28)'
-    },
-    quick: {
-      tint: 'rgba(16, 185, 129, 0.18)',
-      baseTop: '#070708',
-      baseMid: '#0d0d11',
-      baseBottom: '#111114',
-      accentBg: 'rgba(16, 185, 129, 0.78)',
-      accentBorder: 'rgba(110, 231, 183, 0.52)',
-      accentText: '#042317',
-      accentStrong: '#10b981',
-      chipBg: 'rgba(16, 185, 129, 0.14)',
-      chipBorder: 'rgba(110, 231, 183, 0.28)'
-    },
-    custom: {
-      tint: 'rgba(236, 72, 153, 0.16)',
-      baseTop: '#070708',
-      baseMid: '#0d0d11',
-      baseBottom: '#111114',
-      accentBg: 'rgba(236, 72, 153, 0.78)',
-      accentBorder: 'rgba(244, 114, 182, 0.52)',
-      accentText: '#2a0417',
-      accentStrong: '#ec4899',
-      chipBg: 'rgba(236, 72, 153, 0.14)',
-      chipBorder: 'rgba(244, 114, 182, 0.28)'
-    }
-  };
-  const adminNavigation = [
-    { href: '/inventory', label: 'Inventory' },
-    { href: '/admin/import', label: 'Import Data' }
-  ];
-  const serverNavigationLabels = ['Food', 'Cocktails', 'Beer', 'Wine', 'Desserts', 'Favorites'];
-  const quickNavigationLabels = ['Cocktails', 'Beer', 'Wine', 'Food', 'Desserts'];
+  let modeController: ModeController;
+  let filteredNavigation = [];
+  let adminNavigation = [];
+  let dashboardViewOptions = [];
+  let userMenuDetails: HTMLDetailsElement | null = null;
   $: debugSession = $page.url.searchParams.get('debugSession') === '1';
   $: debugSnapshot = {
     path: $page.url.pathname,
@@ -82,21 +31,19 @@
     }
   }
 
-  const dashboardViewOptions = [
-    { value: 'overall', label: 'Admin' },
-    { value: 'server', label: 'Server' },
-    { value: 'quick', label: 'Quick Server' },
-    { value: 'custom', label: 'Custom' }
-  ];
-
-  $: activeDashboardView = DASHBOARD_VIEWS.includes(String(data?.dashboardView))
-    ? String(data?.dashboardView)
-    : 'overall';
-  $: modeTheme = modeThemes[activeDashboardView as keyof typeof modeThemes] ?? modeThemes.overall;
+  $: activeDashboardView = ModeFactory.normalize(data?.dashboardView);
+  $: modeController = new ModeController(
+    activeDashboardView,
+    catalogNavigation,
+    Array.isArray(data?.dashboardCustomSelection) ? data.dashboardCustomSelection : []
+  );
+  $: dashboardViewOptions = modeController.getModeOptions();
+  $: modeTheme = modeController.getTheme();
   $: appBackground = `radial-gradient(circle_at_top, ${modeTheme.tint}, transparent 32%), linear-gradient(180deg, ${modeTheme.baseTop} 0%, ${modeTheme.baseMid} 40%, ${modeTheme.baseBottom} 100%)`;
   $: dashboardViewQuery = data?.user ? `view=${encodeURIComponent(activeDashboardView)}` : '';
+  $: modeRedirectTarget = ModeUrlController.createRedirectTarget($page.url.pathname, $page.url.searchParams);
   $: homeHref = data?.user ? `/dashboard?${dashboardViewQuery}` : '/';
-  $: activeDashboardViewLabel = dashboardViewOptions.find((item) => item.value === activeDashboardView)?.label ?? 'Admin';
+  $: activeDashboardViewLabel = modeController.getActiveModeLabel();
   $: currentPath = $page.url.pathname;
 
   function pathFromHref(href: string) {
@@ -139,28 +86,17 @@
     return href.includes('?') ? `${href}&${dashboardViewQuery}` : `${href}?${dashboardViewQuery}`;
   }
 
-  function orderedCatalogNavigation(labels: string[]) {
-    return labels
-      .map((label) => catalogNavigation.find((item) => item.label === label))
-      .filter((item): item is (typeof catalogNavigation)[number] => Boolean(item));
+  function closeUserMenuOnOutsideClick(event: MouseEvent) {
+    if (!userMenuDetails?.open) return;
+    const target = event.target;
+    if (!(target instanceof Node)) return;
+    if (!userMenuDetails.contains(target)) {
+      userMenuDetails.removeAttribute('open');
+    }
   }
 
-  $: customNavigation =
-    Array.isArray(data?.dashboardCustomSelection) && data.dashboardCustomSelection.length > 0
-      ? data.dashboardCustomSelection
-          .map((href: string) => catalogNavigation.find((item) => item.href === href))
-          .filter((item): item is (typeof catalogNavigation)[number] => Boolean(item))
-          .filter((item) => item.href !== '/admin/import')
-      : orderedCatalogNavigation(quickNavigationLabels);
-
-  $: filteredNavigation =
-    activeDashboardView === 'server'
-      ? orderedCatalogNavigation(serverNavigationLabels)
-      : activeDashboardView === 'quick'
-        ? orderedCatalogNavigation(quickNavigationLabels)
-      : activeDashboardView === 'custom'
-        ? customNavigation
-        : orderedCatalogNavigation(quickNavigationLabels);
+  $: filteredNavigation = modeController.getModeNavigation();
+  $: adminNavigation = modeController.getAdminNavigation();
 
   $: mainNavigation =
     data?.user && activeDashboardView === 'overall'
@@ -179,8 +115,9 @@
   />
 </svelte:head>
 
-<div class="min-h-screen text-stone-100" style={`background:${appBackground};`}>
+<svelte:window on:click={closeUserMenuOnOutsideClick} />
 
+<div class="min-h-screen text-stone-100" style={`background:${appBackground};`}>
   <div class="min-w-0 flex-1">
   <header class="mx-auto flex w-full max-w-7xl items-start justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
     <div class="min-w-0 w-full lg:w-auto">
@@ -213,6 +150,7 @@
           </summary>
 
           <form method="POST" action="/dashboard?/setView" class="mt-3">
+            <input type="hidden" name="redirectTo" value={modeRedirectTarget} />
             <fieldset class="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Dashboard mode filters">
               {#each dashboardViewOptions as option}
                 <label class={`flex cursor-pointer items-center gap-2 rounded-2xl border px-3 py-2 text-sm font-medium transition ${activeDashboardView === option.value ? '' : 'border-white/10 bg-white/5 text-stone-300 hover:bg-white/10 hover:text-white'}`} style={activeToggleStyle(activeDashboardView === option.value)}>
@@ -239,7 +177,7 @@
 
       <div class="flex items-center gap-3">
       {#if data?.user}
-        <details class="group relative">
+        <details class="group relative" bind:this={userMenuDetails}>
           <summary class="flex cursor-pointer list-none items-center gap-3 rounded-full border px-4 py-2 text-sm transition" style={userChipStyle()}>
             <span class="grid h-8 w-8 place-items-center rounded-full text-xs font-semibold uppercase" style={`background:${modeTheme.accentBg};color:${modeTheme.accentText};`}>
               {data.user.name.slice(0, 2)}
