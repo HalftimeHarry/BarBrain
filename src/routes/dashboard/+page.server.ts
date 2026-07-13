@@ -5,6 +5,12 @@ import { dashboardViewSchema, type DashboardView } from '$lib/models/pocketbase/
 
 const catalogNavigationHrefs = new Set(catalogNavigation.map((item) => item.href));
 
+function normalizeDashboardView(value: string) {
+  if (value === 'floor') return 'server';
+  if (value === 'service') return 'quick';
+  return value;
+}
+
 function normalizeDashboardSelection(values: FormDataEntryValue[]) {
   return [...new Set(values.map((value) => String(value).trim()).filter((value) => catalogNavigationHrefs.has(value)))];
 }
@@ -40,12 +46,14 @@ export const load = async ({ locals, url }) => {
     throw redirect(303, `/?auth=login&redirectTo=${encodeURIComponent(url.pathname)}`);
   }
 
-  const requestedView = dashboardViewSchema.safeParse(url.searchParams.get('view')).success
-    ? (url.searchParams.get('view') as DashboardView)
+  const requestedViewParam = normalizeDashboardView(String(url.searchParams.get('view') ?? ''));
+  const requestedView = dashboardViewSchema.safeParse(requestedViewParam).success
+    ? (requestedViewParam as DashboardView)
     : null;
   const maintainView = url.searchParams.get('maintain') === '1';
-  const dashboardView = dashboardViewSchema.safeParse(locals.userProfile?.dashboardView).success
-    ? (locals.userProfile?.dashboardView as DashboardView)
+  const profileDashboardView = normalizeDashboardView(String(locals.userProfile?.dashboardView ?? ''));
+  const dashboardView = dashboardViewSchema.safeParse(profileDashboardView).success
+    ? (profileDashboardView as DashboardView)
     : 'overall';
   const activeView = requestedView ?? dashboardView;
 
@@ -83,7 +91,7 @@ export const actions = {
       return fail(500, { action: 'setView', message: error instanceof Error ? error.message : 'Unable to save dashboard view.' });
     }
 
-    throw redirect(303, '/dashboard');
+    throw redirect(303, `/dashboard?view=${parsedView.data}`);
   },
 
   saveCustom: async ({ request, locals }) => {
@@ -100,6 +108,6 @@ export const actions = {
       return fail(500, { action: 'saveCustom', message: error instanceof Error ? error.message : 'Unable to save custom dashboard layout.' });
     }
 
-    throw redirect(303, '/dashboard');
+    throw redirect(303, '/dashboard?view=custom');
   }
 };

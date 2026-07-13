@@ -5,11 +5,6 @@ export type NavItem = {
 };
 
 export const catalogNavigation: NavItem[] = [
-  { href: '/spirits', icon: '🥃', label: 'Spirits' },
-  { href: '/spirits#bourbon', icon: '🥃', label: 'Bourbon' },
-  { href: '/spirits#tequila', icon: '🥃', label: 'Tequila' },
-  { href: '/spirits#gin', icon: '🥃', label: 'Gin' },
-  { href: '/spirits#rum', icon: '🥃', label: 'Rum' },
   { href: '/cocktails', icon: '🍸', label: 'Cocktails' },
   { href: '/beer', icon: '🍺', label: 'Beer' },
   { href: '/wine', icon: '🍷', label: 'Wine' },

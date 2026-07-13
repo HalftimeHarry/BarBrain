@@ -4,12 +4,21 @@ import { env } from '$env/dynamic/private';
 
 import { createPocketBaseRequestClient } from '$lib/server/pocketbase';
 import type { AuthUserSession } from '$lib/server/auth';
+import type { DashboardView } from '$lib/models/pocketbase/schemas';
 
 const authDebugEnabled = env.AUTH_DEBUG === 'true';
 
 function authDebug(event: string, details: Record<string, unknown>) {
   if (!authDebugEnabled) return;
   console.info(`[auth] ${event}`, details);
+}
+
+function normalizeDashboardView(value: unknown): DashboardView {
+  const raw = String(value ?? 'overall');
+  if (raw === 'floor') return 'server';
+  if (raw === 'service') return 'quick';
+  if (raw === 'overall' || raw === 'server' || raw === 'quick' || raw === 'custom') return raw;
+  return 'overall';
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -60,7 +69,7 @@ export const handle: Handle = async ({ event, resolve }) => {
         id: String(profile.id),
         userId: String(profileRecord.userId ?? ''),
         canAccessImport: Boolean(profileRecord.canAccessImport),
-        dashboardView: String(profileRecord.dashboardView ?? 'overall') as 'overall' | 'floor' | 'service' | 'custom',
+        dashboardView: normalizeDashboardView(profileRecord.dashboardView),
         dashboardCustomSelection
       };
     } catch {

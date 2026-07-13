@@ -10,7 +10,7 @@ export const tagsSchema = z.array(z.string().min(1)).default([]);
 export const authRoleSchema = z.enum(['owner', 'admin', 'manager', 'billing', 'member']);
 export type AuthRole = z.infer<typeof authRoleSchema>;
 
-export const dashboardViewSchema = z.enum(['overall', 'floor', 'service', 'custom']);
+export const dashboardViewSchema = z.enum(['overall', 'server', 'quick', 'custom']);
 export type DashboardView = z.infer<typeof dashboardViewSchema>;
 
 export const dashboardCustomSelectionSchema = z.array(z.string().min(1)).default([]);
