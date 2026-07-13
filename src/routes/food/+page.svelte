@@ -1,10 +1,73 @@
 <script lang="ts">
   import { page } from '$app/stores';
+  import { buildFoodImageCandidates } from '$lib/food/image-map';
+
+  type FoodDbView = {
+    id: string;
+    slug: string;
+    name: string;
+    course: string;
+    notes: string;
+    imageUrl: string;
+  };
+
+  export let data: {
+    foodFromDb: FoodDbView[];
+    loadError: string;
+  };
+
+  const fallbackImage = `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="#2f1408"/><stop offset="100%" stop-color="#131313"/></linearGradient></defs><rect width="640" height="420" fill="url(#g)"/><text x="50%" y="52%" text-anchor="middle" font-family="sans-serif" font-size="28" fill="#fff4db" fill-opacity="0.9">Food Image Pending</text></svg>`
+  )}`;
+
+  type FoodCategoryCard = {
+    label: string;
+    id: string;
+    imageCandidates: string[];
+  };
 
   $: activeView = $page.url.searchParams.get('view');
 
+  function matchesCourse(course: string, candidates: string[]) {
+    const normalized = course.trim().toLowerCase();
+    return candidates.some((candidate) => candidate.toLowerCase() === normalized);
+  }
+
+  function createCategoryCard(label: string, id: string, courses: string[]) {
+    const representative = data.foodFromDb.find((item) => matchesCourse(item.course, courses));
+    const fallbackCandidates = buildFoodImageCandidates({ id: `food-${id}`, name: label });
+
+    return {
+      label,
+      id,
+      imageCandidates: representative?.imageUrl ? [representative.imageUrl, ...fallbackCandidates] : fallbackCandidates
+    } as FoodCategoryCard;
+  }
+
+  $: categoryCards = [
+    createCategoryCard('Shareables', 'shareables', ['Shareables', 'Appetizer', 'Side', 'Board']),
+    createCategoryCard('Salads', 'salads', ['Salad']),
+    createCategoryCard('Entrees', 'entrees', ['Entree', 'Main', 'Burger', 'Pasta', 'Sandwich', 'Seafood'])
+  ];
+
   function withView(href: string) {
     return activeView ? `${href}?view=${encodeURIComponent(activeView)}` : href;
+  }
+
+  function handleImageError(event: Event, candidates: string[]) {
+    const img = event.currentTarget;
+    if (!(img instanceof HTMLImageElement)) return;
+
+    const currentIndex = Number(img.dataset.imageIndex ?? '0');
+    const nextIndex = currentIndex + 1;
+
+    if (nextIndex < candidates.length) {
+      img.dataset.imageIndex = String(nextIndex);
+      img.src = candidates[nextIndex];
+      return;
+    }
+
+    if (img.src !== fallbackImage) img.src = fallbackImage;
   }
 </script>
 
@@ -14,6 +77,12 @@
 
 <section class="py-8 sm:py-12">
   <div class="max-w-4xl space-y-6">
+    {#if data.loadError}
+      <p class="rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">
+        Food DB fallback active: {data.loadError}
+      </p>
+    {/if}
+
     <div class="space-y-3">
       <p class="text-sm uppercase tracking-[0.35em] text-amber-200/70">Food</p>
       <h1 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Fast access to savory menu items and pairings.</h1>
@@ -23,17 +92,21 @@
     </div>
 
     <div class="grid gap-3 sm:grid-cols-2">
-      {#each [
-        ['Shareables', 'shareables'],
-        ['Salads', 'salads'],
-        ['Entrees', 'entrees']
-      ] as [item, id]}
+      {#each categoryCards as card}
         <a
-          id={id}
-          href={withView(`/food/${id}`)}
+          id={card.id}
+          href={withView(`/food/${card.id}`)}
           class="group rounded-[1.5rem] border border-white/10 bg-white/5 p-4 text-white transition hover:-translate-y-0.5 hover:border-amber-400/40 hover:bg-amber-300/10"
         >
-          <p class="font-medium">{item}</p>
+          <img
+            src={card.imageCandidates[0] ?? fallbackImage}
+            alt={card.label}
+            loading="lazy"
+            data-image-index="0"
+            on:error={(event) => handleImageError(event, card.imageCandidates)}
+            class="h-28 w-full rounded-xl object-cover"
+          />
+          <p class="mt-3 font-medium">{card.label}</p>
           <p class="mt-2 text-xs uppercase tracking-[0.2em] text-stone-400 group-hover:text-amber-100">Open category</p>
         </a>
       {/each}

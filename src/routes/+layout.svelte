@@ -45,6 +45,16 @@
   $: homeHref = data?.user ? `/dashboard?${dashboardViewQuery}` : '/';
   $: activeDashboardViewLabel = modeController.getActiveModeLabel();
   $: currentPath = $page.url.pathname;
+  $: currentHash = $page.url.hash;
+  $: serviceQuickLinks = [
+    { href: '/cocktails/pick-me-ups', label: 'Non-Alcoholic' },
+    { href: '/spirits', label: 'All Spirits' },
+    { href: '/spirits#bourbon', label: 'Bourbon' },
+    { href: '/spirits#tequila', label: 'Tequila' },
+    { href: '/spirits#gin', label: 'Gin' },
+    { href: '/spirits#rum', label: 'Rum' }
+  ];
+  $: isCocktailsRoute = currentPath.startsWith('/cocktails');
 
   function pathFromHref(href: string) {
     return href.split('?')[0]?.split('#')[0] ?? href;
@@ -52,14 +62,14 @@
 
   function activePillStyle(active: boolean) {
     if (!active) return '';
-    return `border-color:${modeTheme.accentBorder};background:${modeTheme.chipBg};color:${modeTheme.accentText};`;
+    return `border-color:${modeTheme.accentStrong};background:${modeTheme.accentBg};color:#ffffff;box-shadow:0 0 0 1px ${modeTheme.accentBorder} inset, 0 10px 20px rgba(0,0,0,0.28);font-weight:700;`;
   }
 
   function dashboardPillStyle(active: boolean, href: string) {
     const isDashboard = pathFromHref(href) === '/dashboard';
     if (!isDashboard) return activePillStyle(active);
     if (active) {
-      return `border-color:${modeTheme.accentStrong};background:${modeTheme.accentBg};color:${modeTheme.accentText};box-shadow:0 0 0 1px ${modeTheme.accentBorder} inset;`;
+      return `border-color:${modeTheme.accentStrong};background:${modeTheme.accentBg};color:#ffffff;box-shadow:0 0 0 1px ${modeTheme.accentBorder} inset, 0 10px 20px rgba(0,0,0,0.28);font-weight:700;`;
     }
     return `border-color:${modeTheme.accentBorder};background:rgba(255,255,255,0.12);color:#ffffff;box-shadow:0 0 0 1px ${modeTheme.chipBorder} inset;`;
   }
@@ -81,9 +91,18 @@
     return currentPath === pathFromHref(href);
   }
 
+  function isActiveQuickLink(href: string) {
+    const targetPath = pathFromHref(href);
+    const targetHash = href.includes('#') ? `#${href.split('#')[1]}` : '';
+
+    if (targetPath !== currentPath) return false;
+    if (!targetHash) return true;
+    return currentHash === targetHash;
+  }
+
   function withActiveView(href: string) {
-    if (!data?.user || !dashboardViewQuery) return href;
-    return href.includes('?') ? `${href}&${dashboardViewQuery}` : `${href}?${dashboardViewQuery}`;
+    if (!data?.user) return href;
+    return ModeUrlController.applyView(href, activeDashboardView, '/dashboard');
   }
 
   function closeUserMenuOnOutsideClick(event: MouseEvent) {
@@ -240,6 +259,31 @@
         </a>
       {/each}
     </nav>
+
+    {#if data?.user && activeDashboardView === 'server'}
+      <details class="group mt-2 rounded-[1.5rem] border border-white/10 bg-black/20 p-2" open={isCocktailsRoute}>
+        <summary class="flex cursor-pointer list-none items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white">
+          <span>Service shortcuts</span>
+          <span class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/15 text-stone-300 transition group-open:rotate-180" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none" class="h-3 w-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 7.5l5 5 5-5" />
+            </svg>
+          </span>
+          <span class="sr-only">Toggle service shortcuts</span>
+        </summary>
+
+        <nav class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center" aria-label="Service quick links">
+          {#each serviceQuickLinks as link}
+            <a
+              href={withActiveView(link.href)}
+              class={`flex items-center justify-center rounded-2xl border px-4 py-2 text-sm transition ${isActiveQuickLink(link.href) ? 'border-white/90 bg-white text-stone-950 font-bold shadow-lg shadow-black/30' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
+            >
+              {link.label}
+            </a>
+          {/each}
+        </nav>
+      </details>
+    {/if}
   </div>
 
   <main class="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">

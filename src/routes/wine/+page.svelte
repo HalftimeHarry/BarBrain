@@ -3,6 +3,23 @@
   import { page } from '$app/stores';
   import { wineSeed } from '$lib/seed/wine';
   import { buildWineImageCandidates } from '$lib/wine/image-map';
+
+  type WineDbView = {
+    id: string;
+    slug: string;
+    name: string;
+    producer: string;
+    varietal: string;
+    region: string;
+    vintage: number | null;
+    imageUrl: string;
+  };
+
+  export let data: {
+    wineFromDb: WineDbView[];
+    loadError: string;
+  };
+
   let lastImageDebugSnapshot = '';
 
   const fallbackImage = `data:image/svg+xml,${encodeURIComponent(
@@ -11,6 +28,7 @@
 
   type WineListItem = {
     id: string;
+    slug: string;
     name: string;
     varietal: string;
     region: string;
@@ -31,20 +49,24 @@
   }
 
   function createWineListItem(record: (typeof wineSeed)[number]): WineListItem {
+    const slug = record.id.replace(/^wine-/, '');
+    const dbWine = data.wineFromDb.find((item) => item.slug === slug);
     const vintageMatch = record.name.match(/\b(19|20)\d{2}\b/);
-    const vintage = vintageMatch?.[0] ?? 'NV';
-    const producer = record.name.split(/[\u2013-]/)[0]?.trim() ?? record.name;
+    const seedVintage = vintageMatch?.[0] ?? 'NV';
+    const seedProducer = record.name.split(/[\u2013-]/)[0]?.trim() ?? record.name;
+    const imageCandidates = buildWineImageCandidates({ id: record.id, name: record.name });
 
     return {
       id: record.id,
-      name: record.name,
-      varietal: record.category,
-      region: record.notes ?? 'Region pending',
-      vintage,
-      producer,
+      slug,
+      name: dbWine?.name || record.name,
+      varietal: dbWine?.varietal || record.category,
+      region: dbWine?.region || record.notes || 'Region pending',
+      vintage: dbWine?.vintage ? String(dbWine.vintage) : seedVintage,
+      producer: dbWine?.producer || seedProducer,
       glassPrice: extractPrice(record.tags, 'glass-'),
       bottlePrice: extractPrice(record.tags, 'bottle-'),
-      imageCandidates: buildWineImageCandidates({ id: record.id, name: record.name })
+      imageCandidates: dbWine?.imageUrl ? [dbWine.imageUrl, ...imageCandidates] : imageCandidates
     };
   }
 
@@ -140,6 +162,7 @@
   }
 
   function handleModalKeydown(event: KeyboardEvent) {
+    if (!selectedWine) return;
     if (event.key === 'Escape') {
       closeWineModal();
     }
@@ -150,8 +173,16 @@
   <title>Wine - BarBrain</title>
 </svelte:head>
 
+<svelte:window on:keydown={handleModalKeydown} />
+
 <section class="py-8 sm:py-12">
   <div class="max-w-4xl space-y-6">
+    {#if data.loadError}
+      <p class="rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">
+        Wine DB fallback active: {data.loadError}
+      </p>
+    {/if}
+
     <div class="flex items-center justify-between gap-3">
       <p class={`text-sm uppercase tracking-[0.35em] ${activeView === 'quick' ? 'text-emerald-100/85' : 'text-amber-200/70'}`}>Wine</p>
       <p class="text-xs uppercase tracking-[0.25em] text-stone-400">Tap any card for details</p>
@@ -199,12 +230,20 @@
 </section>
 
 {#if selectedWine}
-  <svelte:window on:keydown={handleModalKeydown} />
-
   <div
     class="fixed inset-0 z-50 bg-black/70 p-4 backdrop-blur-sm"
+    role="button"
+    tabindex="0"
+    aria-label="Close wine details modal"
     on:click={(event) => {
       if (event.currentTarget === event.target) closeWineModal();
+    }}
+    on:keydown={(event) => {
+      if (event.currentTarget !== event.target) return;
+      if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
+        event.preventDefault();
+        closeWineModal();
+      }
     }}
   >
     <div
@@ -235,8 +274,8 @@
           alt={selectedWine.name}
           loading="eager"
           data-image-index="0"
-          on:load={(event) => handleImageLoad(event, selectedWine)}
-          on:error={(event) => handleImageError(event, selectedWine)}
+          on:load={(event) => handleImageLoad(event, selectedWine!)}
+          on:error={(event) => handleImageError(event, selectedWine!)}
           class="h-64 w-full rounded-2xl border border-white/10 object-cover"
         />
 
