@@ -4,9 +4,9 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
-    "predev": "npm run import:link-images",
+    "predev": "svelte-kit sync && npm run import:link-images",
     "dev": "vite dev",
-    "prebuild": "npm run import:link-images",
+    "prebuild": "svelte-kit sync && npm run import:link-images",
     "build": "vite build",
     "preview": "vite preview",
     "precheck": "npm run import:link-images",

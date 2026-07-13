@@ -26,6 +26,8 @@
     imageCandidates: string[];
   };
 
+  let filterQuery = '';
+
   $: activeView = $page.url.searchParams.get('view');
 
   function matchesCourse(course: string, candidates: string[]) {
@@ -49,6 +51,11 @@
     createCategoryCard('Salads', 'salads', ['Salad']),
     createCategoryCard('Entrees', 'entrees', ['Entree', 'Main', 'Burger', 'Pasta', 'Sandwich', 'Seafood'])
   ];
+
+  $: normalizedFilter = filterQuery.trim().toLowerCase();
+  $: filteredCategoryCards = normalizedFilter
+    ? categoryCards.filter((card) => card.label.toLowerCase().includes(normalizedFilter))
+    : categoryCards;
 
   function withView(href: string) {
     return activeView ? `${href}?view=${encodeURIComponent(activeView)}` : href;
@@ -85,14 +92,27 @@
 
     <div class="space-y-3">
       <p class="text-sm uppercase tracking-[0.35em] text-amber-200/70">Food</p>
-      <h1 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Fast access to savory menu items and pairings.</h1>
-      <p class="max-w-3xl text-base leading-7 text-stone-300">
-        Food items will cover appetizers, plates, and pairing notes so bartenders can answer menu questions quickly.
-      </p>
+      <h1 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Food</h1>
+      <label class="block max-w-md" for="food-category-filter">
+        <span class="mb-2 block text-xs uppercase tracking-[0.2em] text-stone-400">Filter list</span>
+        <input
+          id="food-category-filter"
+          type="search"
+          bind:value={filterQuery}
+          placeholder="Filter categories..."
+          class="w-full rounded-xl border border-white/15 bg-black/25 px-3 py-2 text-sm text-white placeholder:text-stone-400 focus:border-amber-300/60 focus:outline-none focus:ring-2 focus:ring-amber-300/25"
+        />
+      </label>
     </div>
 
     <div class="grid gap-3 sm:grid-cols-2">
-      {#each categoryCards as card}
+      {#if filteredCategoryCards.length === 0}
+        <p class="rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-stone-300 sm:col-span-2">
+          No food categories match that filter.
+        </p>
+      {/if}
+
+      {#each filteredCategoryCards as card}
         <a
           id={card.id}
           href={withView(`/food/${card.id}`)}

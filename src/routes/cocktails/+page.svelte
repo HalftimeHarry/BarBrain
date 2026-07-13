@@ -26,6 +26,8 @@
     imageCandidates: string[];
   };
 
+  let filterQuery = '';
+
   $: activeView = $page.url.searchParams.get('view');
 
   function createCategoryCard(label: string, id: string, sourceCategories: string[]): CocktailCategoryCard {
@@ -46,6 +48,11 @@
     createCategoryCard('Guild Cocktails', 'guild-cocktails', ['The Guild Bar Cocktails']),
     createCategoryCard('Pick Me Ups', 'pick-me-ups', ['Pick Me Ups', 'The Guild Bar Cocktails'])
   ];
+
+  $: normalizedFilter = filterQuery.trim().toLowerCase();
+  $: filteredCategoryCards = normalizedFilter
+    ? categoryCards.filter((card) => card.label.toLowerCase().includes(normalizedFilter))
+    : categoryCards;
 
   function withView(href: string) {
     return activeView ? `${href}?view=${encodeURIComponent(activeView)}` : href;
@@ -72,27 +79,43 @@
   <title>Cocktails - BarBrain</title>
 </svelte:head>
 
-<section class="py-8 sm:py-12">
-  <div class="max-w-4xl space-y-6">
+<section class="py-4 sm:py-8">
+  <div class="max-w-4xl space-y-4 sm:space-y-6">
     {#if data.loadError}
       <p class="rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">
         Cocktail DB fallback active: {data.loadError}
       </p>
     {/if}
 
-    <div class="space-y-3">
-      <p class="text-sm uppercase tracking-[0.35em] text-amber-200/70">Cocktails</p>
-      <h1 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Recipes, specs, and prep notes in one place.</h1>
-      <p class="max-w-3xl text-base leading-7 text-stone-300">
-        Cocktails will store recipes, garnish rules, glassware, and batch prep notes for quick service reference.
-      </p>
+    <div class="space-y-2 sm:space-y-3">
+      <div class="flex items-center gap-3">
+        <p class="text-sm uppercase tracking-[0.35em] text-amber-200/70">Cocktails</p>
+        <h1 class="text-xl font-semibold tracking-tight text-white sm:text-3xl">Categories</h1>
+      </div>
+      <p class="max-w-3xl text-sm leading-5 text-stone-300 sm:text-base sm:leading-7">Recipes, specs, and prep notes in one place.</p>
+      <label class="block max-w-md" for="cocktail-category-filter">
+        <input
+          id="cocktail-category-filter"
+          type="search"
+          bind:value={filterQuery}
+          placeholder="Filter categories..."
+          aria-label="Filter cocktail categories"
+          class="w-full rounded-xl border border-white/15 bg-black/25 px-2.5 py-1.5 text-xs text-white placeholder:text-stone-400 focus:border-amber-300/60 focus:outline-none focus:ring-2 focus:ring-amber-300/25 sm:px-3 sm:py-2 sm:text-sm"
+        />
+      </label>
     </div>
 
-    <div class="grid gap-3 sm:grid-cols-2">
-      {#each categoryCards as card}
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-3">
+      {#if filteredCategoryCards.length === 0}
+        <p class="rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-stone-300 sm:col-span-2">
+          No cocktail categories match that filter.
+        </p>
+      {/if}
+
+      {#each filteredCategoryCards as card}
         <a
           href={withView(`/cocktails/${card.id}`)}
-          class={`group rounded-[1.5rem] border p-4 transition hover:-translate-y-0.5 ${activeView === 'quick' ? 'border-emerald-200/30 bg-emerald-950/45 text-emerald-50 hover:border-emerald-200/60 hover:bg-emerald-900/60' : 'border-white/10 bg-white/5 text-white hover:border-amber-400/40 hover:bg-amber-300/10'}`}
+          class={`group rounded-xl border p-2 transition hover:-translate-y-0.5 sm:rounded-[1.5rem] sm:p-4 ${activeView === 'quick' ? 'border-emerald-200/30 bg-emerald-950/45 text-emerald-50 hover:border-emerald-200/60 hover:bg-emerald-900/60' : 'border-white/10 bg-white/5 text-white hover:border-amber-400/40 hover:bg-amber-300/10'}`}
         >
           <img
             src={card.imageCandidates[0] ?? fallbackImage}
@@ -100,10 +123,10 @@
             loading="lazy"
             data-image-index="0"
             on:error={(event) => handleImageError(event, card.imageCandidates)}
-            class="h-28 w-full rounded-xl object-cover"
+            class="h-20 w-full rounded-lg object-cover sm:h-28 sm:rounded-xl"
           />
-          <p class="mt-3 font-medium">{card.label}</p>
-          <p class={`mt-2 text-xs uppercase tracking-[0.2em] ${activeView === 'quick' ? 'text-emerald-100/90 group-hover:text-emerald-50' : 'text-stone-400 group-hover:text-amber-100'}`}>Open category</p>
+          <p class="mt-2 text-sm font-medium leading-tight sm:mt-3 sm:text-base">{card.label}</p>
+          <p class={`mt-1 text-[0.65rem] uppercase tracking-[0.16em] sm:mt-2 sm:text-xs sm:tracking-[0.2em] ${activeView === 'quick' ? 'text-emerald-100/90 group-hover:text-emerald-50' : 'text-stone-400 group-hover:text-amber-100'}`}>Open category</p>
         </a>
       {/each}
     </div>

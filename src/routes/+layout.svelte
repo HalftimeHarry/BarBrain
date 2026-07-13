@@ -4,6 +4,7 @@
   import { page } from '$app/stores';
   import { catalogNavigation } from '$lib/navigation';
   import { ModeController, ModeFactory, ModeUrlController } from '$lib/mode/mode-controller';
+  import { DEFAULT_SERVICE_SHORTCUTS, FOOD_SERVICE_SHORTCUTS } from '$lib/mode/service-shortcuts';
 
   export let data;
 
@@ -46,15 +47,10 @@
   $: activeDashboardViewLabel = modeController.getActiveModeLabel();
   $: currentPath = $page.url.pathname;
   $: currentHash = $page.url.hash;
-  $: serviceQuickLinks = [
-    { href: '/cocktails/pick-me-ups', label: 'Non-Alcoholic' },
-    { href: '/spirits', label: 'All Spirits' },
-    { href: '/spirits#bourbon', label: 'Bourbon' },
-    { href: '/spirits#tequila', label: 'Tequila' },
-    { href: '/spirits#gin', label: 'Gin' },
-    { href: '/spirits#rum', label: 'Rum' }
-  ];
+  $: serviceQuickLinks = isFoodRoute ? FOOD_SERVICE_SHORTCUTS : DEFAULT_SERVICE_SHORTCUTS;
   $: isCocktailsRoute = currentPath.startsWith('/cocktails');
+  $: isFoodRoute = currentPath.startsWith('/food');
+  $: shortcutsOpen = isCocktailsRoute || isFoodRoute;
 
   function pathFromHref(href: string) {
     return href.split('?')[0]?.split('#')[0] ?? href;
@@ -88,7 +84,10 @@
   }
 
   function isActiveNav(href: string) {
-    return currentPath === pathFromHref(href);
+    const targetPath = pathFromHref(href);
+    if (currentPath === targetPath) return true;
+    if (targetPath === '/') return currentPath === '/';
+    return currentPath.startsWith(`${targetPath}/`);
   }
 
   function isActiveQuickLink(href: string) {
@@ -120,10 +119,7 @@
   $: mainNavigation =
     data?.user && activeDashboardView === 'overall'
       ? adminNavigation.map((item) => ({ ...item, href: withActiveView(item.href) }))
-      : [
-          { href: withActiveView('/dashboard'), label: data?.user ? 'Dashboard' : 'Home' },
-          ...filteredNavigation.map((item) => ({ ...item, href: withActiveView(item.href) }))
-        ];
+      : filteredNavigation.map((item) => ({ ...item, href: withActiveView(item.href) }));
 </script>
 
 <svelte:head>
@@ -138,10 +134,10 @@
 
 <div class="min-h-screen text-stone-100" style={`background:${appBackground};`}>
   <div class="min-w-0 flex-1">
-  <header class="mx-auto flex w-full max-w-7xl items-start justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
+  <header class="mx-auto flex w-full max-w-7xl items-start justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-6 sm:py-5 lg:px-8">
     <div class="min-w-0 w-full lg:w-auto">
       <a href={homeHref} class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
-        <div class="grid h-28 w-36 overflow-hidden rounded-2xl border-0 bg-transparent shadow-none sm:h-32 sm:w-40 md:h-36 md:w-44 lg:h-40 lg:w-48 sm:rounded-3xl sm:border-0 sm:bg-transparent sm:shadow-none">
+        <div class="grid h-20 w-28 overflow-hidden rounded-2xl border-0 bg-transparent shadow-none sm:h-32 sm:w-40 md:h-36 md:w-44 lg:h-40 lg:w-48 sm:rounded-3xl sm:border-0 sm:bg-transparent sm:shadow-none">
           <img
             src="/images/assests/Bar%20Brain.png"
             alt="BarBrain logo"
@@ -156,9 +152,9 @@
         </div>
       </a>
 
-      {#if data?.user}
-          <details class="group mt-3 w-full rounded-2xl border border-white/10 bg-white/5 p-3" open={$page.url.pathname === '/dashboard'}>
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-white">
+        {#if data?.user}
+          <details class="group mt-2 w-full rounded-2xl border border-white/10 bg-white/5 p-2 sm:mt-3 sm:p-3" open={$page.url.pathname === '/dashboard'}>
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-white sm:gap-3 sm:text-sm">
             <span>Mode: {activeDashboardViewLabel}</span>
             <span class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/15 text-stone-300 transition group-open:rotate-180" aria-hidden="true">
               <svg viewBox="0 0 20 20" fill="none" class="h-3 w-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -170,9 +166,9 @@
 
           <form method="POST" action="/dashboard?/setView" class="mt-3">
             <input type="hidden" name="redirectTo" value={modeRedirectTarget} />
-            <fieldset class="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Dashboard mode filters">
+            <fieldset class="grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-4" aria-label="Dashboard mode filters">
               {#each dashboardViewOptions as option}
-                <label class={`flex cursor-pointer items-center gap-2 rounded-2xl border px-3 py-2 text-sm font-medium transition ${activeDashboardView === option.value ? '' : 'border-white/10 bg-white/5 text-stone-300 hover:bg-white/10 hover:text-white'}`} style={activeToggleStyle(activeDashboardView === option.value)}>
+                <label class={`flex cursor-pointer items-center gap-1.5 rounded-2xl border px-2 py-1.5 text-xs font-medium transition sm:gap-2 sm:px-3 sm:py-2 sm:text-sm ${activeDashboardView === option.value ? '' : 'border-white/10 bg-white/5 text-stone-300 hover:bg-white/10 hover:text-white'}`} style={activeToggleStyle(activeDashboardView === option.value)}>
                   <input
                     type="radio"
                     name="view"
@@ -247,12 +243,12 @@
     </div>
   </header>
 
-  <div class="mx-auto w-full max-w-7xl px-4 pb-2 sm:px-6 lg:px-8">
-    <nav class="grid grid-cols-2 gap-2 rounded-[1.5rem] border border-white/10 bg-white/5 p-2 backdrop-blur sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
+  <div class="mx-auto w-full max-w-7xl px-3 pb-2 sm:px-6 lg:px-8">
+    <nav class="grid grid-cols-3 gap-1.5 rounded-[1.5rem] border border-white/10 bg-white/5 p-1.5 backdrop-blur sm:grid-cols-3 sm:gap-2 sm:p-2 lg:flex lg:flex-wrap lg:items-center">
       {#each mainNavigation as item}
         <a
           href={item.href}
-          class={`flex items-center justify-center rounded-2xl border px-4 py-3 text-sm transition lg:w-auto ${pathFromHref(item.href) === '/dashboard' ? 'font-semibold' : ''} ${isActiveNav(item.href) ? '' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
+          class={`flex items-center justify-center rounded-2xl border px-2 py-1.5 text-xs transition sm:px-4 sm:py-3 sm:text-sm lg:w-auto ${isActiveNav(item.href) ? '' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
           style={dashboardPillStyle(isActiveNav(item.href), item.href)}
         >
           {item.label}
@@ -261,8 +257,8 @@
     </nav>
 
     {#if data?.user && activeDashboardView === 'server'}
-      <details class="group mt-2 rounded-[1.5rem] border border-white/10 bg-black/20 p-2" open={isCocktailsRoute}>
-        <summary class="flex cursor-pointer list-none items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white">
+      <details class="group mt-2 rounded-[1.5rem] border border-white/10 bg-black/20 p-1.5 sm:p-2" open={shortcutsOpen}>
+        <summary class="flex cursor-pointer list-none items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white sm:px-4 sm:py-2 sm:text-sm">
           <span>Service shortcuts</span>
           <span class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/15 text-stone-300 transition group-open:rotate-180" aria-hidden="true">
             <svg viewBox="0 0 20 20" fill="none" class="h-3 w-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -272,11 +268,16 @@
           <span class="sr-only">Toggle service shortcuts</span>
         </summary>
 
-        <nav class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center" aria-label="Service quick links">
+        <nav class="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:flex lg:flex-wrap lg:items-center" aria-label="Service quick links">
           {#each serviceQuickLinks as link}
             <a
               href={withActiveView(link.href)}
-              class={`flex items-center justify-center rounded-2xl border px-4 py-2 text-sm transition ${isActiveQuickLink(link.href) ? 'border-white/90 bg-white text-stone-950 font-bold shadow-lg shadow-black/30' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
+              class={`flex items-center justify-center rounded-2xl border px-2 py-1.5 text-xs transition sm:px-4 sm:py-2 sm:text-sm ${isActiveQuickLink(link.href) ? 'font-bold shadow-lg shadow-black/30' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
+              style={
+                isActiveQuickLink(link.href)
+                  ? `border-color:${modeTheme.accentStrong};background:${modeTheme.accentBg};color:${modeTheme.accentText};box-shadow:0 0 0 1px ${modeTheme.accentBorder} inset, 0 10px 20px rgba(0,0,0,0.28);`
+                  : ''
+              }
             >
               {link.label}
             </a>
