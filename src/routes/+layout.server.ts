@@ -11,7 +11,7 @@ export const load = ({ locals, url }) => {
     ? requestedView
     : profileView && DASHBOARD_VIEWS.has(profileView)
       ? profileView
-      : 'overall';
+      : 'server';
 
   return {
     user: locals.user,

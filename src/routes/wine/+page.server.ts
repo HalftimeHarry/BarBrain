@@ -42,7 +42,7 @@ function toWineDbView(record: WineRecord, resolveFileUrl: (item: WineRecord, fil
   };
 }
 
-export const load: PageServerLoad = async () => {
+export const load: PageServerLoad = async ({ url }) => {
   try {
     const pb = await createPocketBaseClient();
     const records = (await pb.collection('wine').getFullList({ sort: 'name' })) as WineRecord[];

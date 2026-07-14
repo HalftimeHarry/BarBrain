@@ -4,7 +4,7 @@
   import { page } from '$app/stores';
   import { catalogNavigation } from '$lib/navigation';
   import { ModeController, ModeFactory, ModeUrlController } from '$lib/mode/mode-controller';
-  import { DEFAULT_SERVICE_SHORTCUTS, FOOD_SERVICE_SHORTCUTS } from '$lib/mode/service-shortcuts';
+  import { DEFAULT_SERVICE_SHORTCUTS, FOOD_SERVICE_SHORTCUTS, WINE_SERVICE_SHORTCUTS } from '$lib/mode/service-shortcuts';
 
   export let data;
 
@@ -47,10 +47,19 @@
   $: activeDashboardViewLabel = modeController.getActiveModeLabel();
   $: currentPath = $page.url.pathname;
   $: currentHash = $page.url.hash;
-  $: serviceQuickLinks = isFoodRoute ? FOOD_SERVICE_SHORTCUTS : DEFAULT_SERVICE_SHORTCUTS;
+  $: currentSearchParams = new URLSearchParams($page.url.searchParams);
   $: isCocktailsRoute = currentPath.startsWith('/cocktails');
   $: isFoodRoute = currentPath.startsWith('/food');
-  $: shortcutsOpen = isCocktailsRoute || isFoodRoute;
+  $: isWineRoute = currentPath.startsWith('/wine');
+  $: serviceQuickLinks = isFoodRoute
+    ? FOOD_SERVICE_SHORTCUTS
+    : isCocktailsRoute
+      ? DEFAULT_SERVICE_SHORTCUTS
+      : isWineRoute
+        ? WINE_SERVICE_SHORTCUTS
+        : [];
+  $: hasServiceShortcuts = serviceQuickLinks.length > 0;
+  $: shortcutsOpen = hasServiceShortcuts && (isCocktailsRoute || isFoodRoute || isWineRoute);
 
   function pathFromHref(href: string) {
     return href.split('?')[0]?.split('#')[0] ?? href;
@@ -80,7 +89,7 @@
 
   function activeToggleStyle(active: boolean) {
     if (!active) return '';
-    return `border-color:${modeTheme.accentBorder};background:${modeTheme.accentBg};color:${modeTheme.accentText};`;
+    return `border-color:${modeTheme.accentStrong};background:${modeTheme.accentBg};color:${modeTheme.accentText};box-shadow:0 0 0 2px ${modeTheme.accentBorder} inset, 0 10px 20px rgba(0,0,0,0.3);font-weight:700;`;
   }
 
   function isActiveNav(href: string) {
@@ -91,12 +100,24 @@
   }
 
   function isActiveQuickLink(href: string) {
-    const targetPath = pathFromHref(href);
-    const targetHash = href.includes('#') ? `#${href.split('#')[1]}` : '';
+    let targetUrl: URL;
 
-    if (targetPath !== currentPath) return false;
-    if (!targetHash) return true;
-    return currentHash === targetHash;
+    try {
+      targetUrl = new URL(href, 'http://barbrain.local');
+    } catch {
+      return false;
+    }
+
+    if (targetUrl.pathname !== currentPath) return false;
+
+    for (const [key, value] of targetUrl.searchParams.entries()) {
+      if (currentSearchParams.get(key) !== value) {
+        return false;
+      }
+    }
+
+    if (!targetUrl.hash) return true;
+    return currentHash === targetUrl.hash;
   }
 
   function withActiveView(href: string) {
@@ -181,6 +202,15 @@
                     class="h-4 w-4 border-white/30 bg-transparent"
                     style={`accent-color:${modeTheme.accentStrong};`}
                   />
+                  <span
+                    class={`h-2.5 w-2.5 rounded-full border transition ${activeDashboardView === option.value ? 'opacity-100' : 'opacity-40'}`}
+                    aria-hidden="true"
+                    style={
+                      activeDashboardView === option.value
+                        ? `background:${modeTheme.accentStrong};border-color:${modeTheme.accentBorder};box-shadow:0 0 0 3px ${modeTheme.chipBg};`
+                        : 'border-color:rgba(255,255,255,0.35);'
+                    }
+                  ></span>
                   <span>{option.label}</span>
                 </label>
               {/each}
@@ -258,7 +288,7 @@
       </nav>
     {/if}
 
-    {#if data?.user && activeDashboardView === 'server'}
+    {#if data?.user && activeDashboardView === 'server' && hasServiceShortcuts}
       <details class="group mt-2 rounded-[1.5rem] border border-white/10 bg-black/20 p-1.5 sm:p-2" open={shortcutsOpen}>
         <summary class="flex cursor-pointer list-none items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white sm:px-4 sm:py-2 sm:text-sm">
           <span>Service shortcuts</span>

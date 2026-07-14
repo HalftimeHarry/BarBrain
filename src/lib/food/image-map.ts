@@ -3,7 +3,24 @@ export type FoodImageLookupInput = {
   name: string;
 };
 
-const imageExtensions = ['jpg'] as const;
+const imageExtensions = ['png', 'jpg'] as const;
+
+const foodImageAliases: Record<string, string> = {
+  'food-house-bread': 'food-house-bread-v',
+  'house-bread': 'house-bread-v',
+  'food-mezze-board': 'food-mezze-board-vg',
+  'mezze-board': 'mezze-board-vg',
+  'food-mac-and-cheese': 'food-grilled-cheese-v',
+  'mac-and-cheese': 'grilled-cheese-v',
+  'food-truffle-fries': 'food-fried-spanish-sausage',
+  'truffle-fries': 'fried-spanish-sausage',
+  'food-patatas-bravas': 'food-fried-spanish-sausage',
+  'patatas-bravas': 'fried-spanish-sausage',
+  'food-beef-tartare': 'food-cheese-and-charcuterie-board',
+  'beef-tartare': 'cheese-and-charcuterie-board',
+  'food-blinis': 'food-mezze-board-vg',
+  blinis: 'mezze-board-vg'
+};
 
 function normalizeImageKey(value: string) {
   return value
@@ -18,7 +35,13 @@ function normalizeImageKey(value: string) {
 function candidatePathsFromBase(base: string) {
   const normalized = normalizeImageKey(base);
   if (!normalized) return [];
-  return imageExtensions.map((extension) => `/images/food/${normalized}.${extension}`);
+
+  const alias = foodImageAliases[normalized];
+  const candidateKeys = alias ? [alias, normalized] : [normalized];
+
+  return candidateKeys.flatMap((candidateKey) =>
+    imageExtensions.map((extension) => `/images/food/${candidateKey}.${extension}`)
+  );
 }
 
 export function buildFoodImageCandidates(input: FoodImageLookupInput) {

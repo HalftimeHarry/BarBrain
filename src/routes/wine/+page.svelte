@@ -19,6 +19,7 @@
     loadError: string;
   };
   let filterQuery = '';
+  let lastAppliedQueryParam = '';
 
   const fallbackImage = `data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="#2b0c1f"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="640" height="420" fill="url(#g)"/><g fill="none" stroke="#fbbf24" stroke-opacity="0.5" stroke-width="8"><path d="M315 72h10"/><path d="M300 85h40"/><path d="M307 95h26v78l-8 32v94h20v14h-50v-14h20v-94l-8-32z"/></g><text x="50%" y="78%" text-anchor="middle" font-family="sans-serif" font-size="26" fill="#f8fafc" fill-opacity="0.85">Wine Image Pending</text></svg>`
@@ -67,8 +68,14 @@
   }
 
   $: activeView = $page.url.searchParams.get('view');
+  $: filterQueryParam = ($page.url.searchParams.get('q') ?? '').trim();
+  $: if (filterQueryParam !== lastAppliedQueryParam) {
+    filterQuery = filterQueryParam;
+    lastAppliedQueryParam = filterQueryParam;
+  }
   $: wines = wineSeed.map(createWineListItem);
-  $: normalizedFilter = filterQuery.trim().toLowerCase();
+  $: effectiveFilterQuery = filterQueryParam || filterQuery;
+  $: normalizedFilter = effectiveFilterQuery.trim().toLowerCase();
   $: filteredWines = normalizedFilter
     ? wines.filter(
         (wine) =>

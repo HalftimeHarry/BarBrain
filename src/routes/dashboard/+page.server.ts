@@ -51,7 +51,7 @@ export const load = async ({ locals, url }) => {
   const profileDashboardView = profileDashboardViewRaw ? ModeFactory.normalize(profileDashboardViewRaw) : null;
   const dashboardView = profileDashboardView && dashboardViewSchema.safeParse(profileDashboardView).success
     ? (profileDashboardView as DashboardView)
-    : 'overall';
+    : 'server';
   const activeView = requestedView ?? dashboardView;
 
   if (maintainView && requestedView && requestedView !== dashboardView) {

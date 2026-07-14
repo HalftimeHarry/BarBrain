@@ -1,16 +1,5 @@
-import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { FOOD_SERVICE_SHORTCUTS } from '$lib/mode/service-shortcuts';
 
-export const load: PageServerLoad = async ({ url }) => {
-  if (url.searchParams.get('view') !== 'server') {
-    return {};
-  }
-
-  const nextParams = new URLSearchParams(url.searchParams);
-  const query = nextParams.toString();
-  const defaultPath = FOOD_SERVICE_SHORTCUTS[0]?.href ?? '/food/shareables';
-  const target = `${defaultPath}${query ? `?${query}` : ''}`;
-
-  throw redirect(307, target);
+export const load: PageServerLoad = async () => {
+  return {};
 };
