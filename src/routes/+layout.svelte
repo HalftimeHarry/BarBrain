@@ -134,21 +134,21 @@
 
 <div class="min-h-screen text-stone-100" style={`background:${appBackground};`}>
   <div class="min-w-0 flex-1">
-  <header class="mx-auto flex w-full max-w-7xl items-start justify-between gap-3 px-3 py-3 sm:gap-4 sm:px-6 sm:py-5 lg:px-8">
-    <div class="min-w-0 w-full lg:w-auto">
-      <a href={homeHref} class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
-        <div class="grid h-20 w-28 overflow-hidden rounded-2xl border-0 bg-transparent shadow-none sm:h-32 sm:w-40 md:h-36 md:w-44 lg:h-40 lg:w-48 sm:rounded-3xl sm:border-0 sm:bg-transparent sm:shadow-none">
+  <header class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:items-start sm:gap-4 sm:px-6 sm:py-5 lg:px-8">
+    <div class="min-w-0 w-full flex-1 lg:w-auto">
+      <a href={homeHref} class="flex items-center gap-2 sm:flex-row sm:items-center sm:gap-4">
+        <div class="grid h-14 w-24 rounded-2xl border-0 bg-transparent shadow-none sm:h-32 sm:w-40 md:h-36 md:w-44 lg:h-40 lg:w-48 sm:rounded-3xl sm:border-0 sm:bg-transparent sm:shadow-none">
           <img
             src="/images/assests/Bar%20Brain.png"
             alt="BarBrain logo"
             class="h-full w-full object-contain"
           />
         </div>
-        <div>
+        <div class="min-w-0">
           <p class="hidden text-base font-semibold uppercase tracking-[0.3em] md:block" style={`color:${modeTheme.accentStrong};text-shadow:0 0 14px ${modeTheme.chipBg};`}>
             BarBrain
           </p>
-          <p class="text-sm text-stone-400">Bartender reference system</p>
+          <p class="block text-xs leading-tight text-stone-400 sm:text-sm">Bartender reference system</p>
         </div>
       </a>
 
@@ -190,7 +190,7 @@
       {/if}
     </div>
 
-      <div class="flex items-center gap-3">
+      <div class="ml-auto flex w-full items-center justify-end gap-2 sm:w-auto sm:gap-3">
       {#if data?.user}
         <details class="group relative" bind:this={userMenuDetails}>
           <summary class="flex cursor-pointer list-none items-center gap-3 rounded-full border px-4 py-2 text-sm transition" style={userChipStyle()}>
@@ -225,16 +225,16 @@
           </div>
         </details>
       {:else}
-        <div class="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 p-1 backdrop-blur">
+        <div class="flex max-w-full items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1 backdrop-blur sm:gap-2">
           <a
             href="/?auth=login"
-            class="rounded-full px-4 py-2 text-sm text-stone-300 transition hover:bg-white/10 hover:text-white"
+            class="whitespace-nowrap rounded-full px-3 py-1.5 text-xs text-stone-300 transition hover:bg-white/10 hover:text-white sm:px-4 sm:py-2 sm:text-sm"
           >
             Sign in
           </a>
           <a
             href="/?auth=register"
-            class="rounded-full bg-emerald-500 px-4 py-2 text-sm font-medium text-stone-950 transition hover:bg-emerald-400"
+            class="whitespace-nowrap rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-medium text-stone-950 transition hover:bg-emerald-400 sm:px-4 sm:py-2 sm:text-sm"
           >
             Create account
           </a>
@@ -244,17 +244,19 @@
   </header>
 
   <div class="mx-auto w-full max-w-7xl px-3 pb-2 sm:px-6 lg:px-8">
-    <nav class="grid grid-cols-3 gap-1.5 rounded-[1.5rem] border border-white/10 bg-white/5 p-1.5 backdrop-blur sm:grid-cols-3 sm:gap-2 sm:p-2 lg:flex lg:flex-wrap lg:items-center">
-      {#each mainNavigation as item}
-        <a
-          href={item.href}
-          class={`flex items-center justify-center rounded-2xl border px-2 py-1.5 text-xs transition sm:px-4 sm:py-3 sm:text-sm lg:w-auto ${isActiveNav(item.href) ? '' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
-          style={dashboardPillStyle(isActiveNav(item.href), item.href)}
-        >
-          {item.label}
-        </a>
-      {/each}
-    </nav>
+    {#if data?.user || currentPath !== '/'}
+      <nav class="grid grid-cols-2 gap-1.5 rounded-[1.5rem] border border-white/10 bg-white/5 p-1.5 backdrop-blur sm:grid-cols-3 sm:gap-2 sm:p-2 lg:flex lg:flex-wrap lg:items-center">
+        {#each mainNavigation as item}
+          <a
+            href={item.href}
+            class={`flex items-center justify-center rounded-2xl border px-2 py-1.5 text-xs transition sm:px-4 sm:py-3 sm:text-sm lg:w-auto ${isActiveNav(item.href) ? '' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
+            style={dashboardPillStyle(isActiveNav(item.href), item.href)}
+          >
+            {item.label}
+          </a>
+        {/each}
+      </nav>
+    {/if}
 
     {#if data?.user && activeDashboardView === 'server'}
       <details class="group mt-2 rounded-[1.5rem] border border-white/10 bg-black/20 p-1.5 sm:p-2" open={shortcutsOpen}>
@@ -268,7 +270,7 @@
           <span class="sr-only">Toggle service shortcuts</span>
         </summary>
 
-        <nav class="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:flex lg:flex-wrap lg:items-center" aria-label="Service quick links">
+        <nav class="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:flex lg:flex-wrap lg:items-center" aria-label="Service quick links">
           {#each serviceQuickLinks as link}
             <a
               href={withActiveView(link.href)}
