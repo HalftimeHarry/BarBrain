@@ -13,7 +13,7 @@ function authDebug(event: string, details: Record<string, unknown>) {
 
 export const load = ({ locals, url }) => {
   if (locals.user) {
-    throw redirect(303, '/dashboard?view=server');
+    throw redirect(303, '/food?view=server');
   }
 
   return {
@@ -25,7 +25,7 @@ export const load = ({ locals, url }) => {
         : url.searchParams.get('auth') === 'login'
           ? ('login' as const)
           : null,
-    redirectTo: url.searchParams.get('redirectTo') ?? '/dashboard?view=server',
+    redirectTo: url.searchParams.get('redirectTo') ?? '/food?view=server',
     notice: url.searchParams.get('notice') ?? ''
   };
 };
@@ -35,7 +35,7 @@ export const actions = {
     const formData = await request.formData();
     const email = String(formData.get('email') ?? '').trim();
     const password = String(formData.get('password') ?? '').trim();
-    const redirectTo = String(formData.get('redirectTo') ?? url.searchParams.get('redirectTo') ?? '/dashboard?view=server');
+    const redirectTo = String(formData.get('redirectTo') ?? url.searchParams.get('redirectTo') ?? '/food?view=server');
     const requestId = crypto.randomUUID();
     const clientIp = getClientAddress();
     const userAgent = request.headers.get('user-agent') ?? 'unknown';
@@ -81,7 +81,7 @@ export const actions = {
     const email = String(formData.get('email') ?? '').trim();
     const password = String(formData.get('password') ?? '').trim();
     const name = String(formData.get('name') ?? '').trim();
-    const redirectTo = String(formData.get('redirectTo') ?? url.searchParams.get('redirectTo') ?? '/dashboard?view=server');
+    const redirectTo = String(formData.get('redirectTo') ?? url.searchParams.get('redirectTo') ?? '/food?view=server');
 
     const profile = authProfileInputSchema.safeParse({ name, role: 'member' });
 

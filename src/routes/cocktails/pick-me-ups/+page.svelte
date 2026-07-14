@@ -98,10 +98,20 @@
     {/if}
 
     <div class="space-y-2 sm:space-y-3">
-      <div class="flex items-center gap-3">
-        <p class={`text-sm uppercase tracking-[0.35em] ${activeView === 'quick' ? 'text-emerald-100/85' : 'text-amber-200/70'}`}>Cocktails</p>
-        <h1 class="text-xl font-semibold tracking-tight text-white sm:text-3xl">Pick Me Ups</h1>
-      </div>
+      <nav aria-label="Breadcrumb" class={`text-sm ${activeView === 'quick' ? 'text-emerald-50/90' : 'text-stone-300'}`}>
+        <ol class="flex flex-wrap items-center gap-2">
+          <li>
+            <a href="/" class="transition hover:text-white">Home</a>
+          </li>
+          <li aria-hidden="true" class="text-stone-500">/</li>
+          <li>
+            <a href={withView('/cocktails')} class="transition hover:text-white">Cocktails</a>
+          </li>
+          <li aria-hidden="true" class="text-stone-500">/</li>
+          <li class={`font-medium ${activeView === 'quick' ? 'text-emerald-100' : 'text-amber-100'}`} aria-current="page">Pick Me Ups</li>
+        </ol>
+      </nav>
+      <h1 class="text-xl font-semibold tracking-tight text-white sm:text-3xl">Pick Me Ups</h1>
       <p class={`max-w-3xl text-sm leading-5 ${activeView === 'quick' ? 'text-emerald-50/95' : 'text-stone-300'} sm:text-base sm:leading-7`}>Coffee-forward and savory pick-me-up cocktail options.</p>
       <label class="block max-w-md" for="pick-me-ups-filter">
         <input

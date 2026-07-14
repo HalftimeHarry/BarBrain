@@ -91,8 +91,16 @@
     {/if}
 
     <div class="space-y-3">
-      <p class="text-sm uppercase tracking-[0.35em] text-amber-200/70">Food</p>
-      <h1 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Food</h1>
+      <nav aria-label="Breadcrumb" class="text-sm text-stone-300">
+        <ol class="flex flex-wrap items-center gap-2">
+          <li>
+            <a href="/" class="transition hover:text-white">Home</a>
+          </li>
+          <li aria-hidden="true" class="text-stone-500">/</li>
+          <li class="font-medium text-amber-100" aria-current="page">Food</li>
+        </ol>
+      </nav>
+      <h1 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Categories</h1>
       <label class="block max-w-md" for="food-category-filter">
         <span class="mb-2 block text-xs uppercase tracking-[0.2em] text-stone-400">Filter list</span>
         <input

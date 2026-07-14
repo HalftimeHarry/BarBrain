@@ -34,12 +34,13 @@
     const representative = data.cocktailsFromDb.find((item) =>
       sourceCategories.some((category) => category.toLowerCase() === item.category.toLowerCase())
     );
+    const fallbackCandidates = buildCocktailImageCandidates({ id, name: label });
 
     return {
       label,
       id,
       sourceCategories,
-      imageCandidates: representative?.imageUrl ? [representative.imageUrl] : []
+      imageCandidates: representative?.imageUrl ? [representative.imageUrl, ...fallbackCandidates] : fallbackCandidates
     };
   }
 
@@ -88,10 +89,19 @@
     {/if}
 
     <div class="space-y-2 sm:space-y-3">
-      <div class="flex items-center gap-3">
-        <p class="text-sm uppercase tracking-[0.35em] text-amber-200/70">Cocktails</p>
-        <h1 class="text-xl font-semibold tracking-tight text-white sm:text-3xl">Categories</h1>
-      </div>
+      <nav aria-label="Breadcrumb" class="text-sm text-stone-300">
+        <ol class="flex flex-wrap items-center gap-2">
+          <li>
+            <a href="/" class="transition hover:text-white">Home</a>
+          </li>
+          <li aria-hidden="true" class="text-stone-500">/</li>
+          <li>
+            <a href={withView('/cocktails')} class="transition hover:text-white">Cocktails</a>
+          </li>
+          <li aria-hidden="true" class="text-stone-500">/</li>
+          <li class="font-medium text-amber-100" aria-current="page">Categories</li>
+        </ol>
+      </nav>
       <p class="max-w-3xl text-sm leading-5 text-stone-300 sm:text-base sm:leading-7">Recipes, specs, and prep notes in one place.</p>
       <label class="block max-w-md" for="cocktail-category-filter">
         <input

@@ -186,11 +186,21 @@
     {/if}
 
     <div class="space-y-2 sm:space-y-3">
+      <nav aria-label="Breadcrumb" class="text-sm text-stone-300">
+        <ol class="flex flex-wrap items-center gap-2">
+          <li>
+            <a href="/" class="transition hover:text-white">Home</a>
+          </li>
+          <li aria-hidden="true" class="text-stone-500">/</li>
+          <li>
+            <a href={withView('/food')} class="transition hover:text-white">Food</a>
+          </li>
+          <li aria-hidden="true" class="text-stone-500">/</li>
+          <li class="font-medium text-amber-100" aria-current="page">Salads</li>
+        </ol>
+      </nav>
       <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <p class="text-sm uppercase tracking-[0.35em] text-amber-200/70">Food</p>
-          <h1 class="text-xl font-semibold tracking-tight text-white sm:text-3xl">Salads</h1>
-        </div>
+        <h1 class="text-xl font-semibold tracking-tight text-white sm:text-3xl">Salads</h1>
         <button
           type="button"
           class={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] transition ${editModeEnabled ? 'border-amber-300/60 bg-amber-300/20 text-amber-100' : 'border-white/20 bg-white/5 text-stone-200 hover:bg-white/10'}`}

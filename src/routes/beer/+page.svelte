@@ -120,10 +120,16 @@
     {/if}
 
     <div class="space-y-2 sm:space-y-3">
-      <div class="flex items-center gap-3">
-        <p class="text-sm uppercase tracking-[0.35em] text-amber-200/70">Beer</p>
-        <h1 class="text-xl font-semibold tracking-tight text-white sm:text-3xl">Selection</h1>
-      </div>
+      <nav aria-label="Breadcrumb" class="text-sm text-stone-300">
+        <ol class="flex flex-wrap items-center gap-2">
+          <li>
+            <a href="/" class="transition hover:text-white">Home</a>
+          </li>
+          <li aria-hidden="true" class="text-stone-500">/</li>
+          <li class="font-medium text-amber-100" aria-current="page">Beer</li>
+        </ol>
+      </nav>
+      <h1 class="text-xl font-semibold tracking-tight text-white sm:text-3xl">Selection</h1>
       <p class="max-w-3xl text-sm leading-5 text-stone-300 sm:text-base sm:leading-7">Fast beer lookup for service with style, brewery, and price.</p>
       <label class="block max-w-md" for="beer-filter">
         <input

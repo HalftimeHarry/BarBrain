@@ -47,11 +47,7 @@ export const load = async ({ locals, url }) => {
     ? (requestedViewParam as DashboardView)
     : null;
   const maintainView = url.searchParams.get('maintain') === '1';
-  const profileDashboardViewRaw = locals.userProfile?.dashboardView;
-  const profileDashboardView = profileDashboardViewRaw ? ModeFactory.normalize(profileDashboardViewRaw) : null;
-  const dashboardView = profileDashboardView && dashboardViewSchema.safeParse(profileDashboardView).success
-    ? (profileDashboardView as DashboardView)
-    : 'server';
+  const dashboardView = 'server';
   const activeView = requestedView ?? dashboardView;
 
   if (maintainView && requestedView && requestedView !== dashboardView) {
