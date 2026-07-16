@@ -63,6 +63,8 @@ class SpiritsCollectionDefinition extends PocketBaseCollectionDefinition<typeof 
     return [
       textField('name', true),
       textField('slug', true, true),
+      numberField('price'),
+      numberField('par', { min: 2, noDecimal: true }),
       textField('brand'),
       textField('category'),
       numberField('proof'),
@@ -84,6 +86,8 @@ class CocktailsCollectionDefinition extends PocketBaseCollectionDefinition<typeo
     return [
       textField('name', true),
       textField('slug', true, true),
+      numberField('price'),
+      numberField('par', { min: 2, noDecimal: true }),
       textField('baseSpirit'),
       textField('category'),
       textField('glassware'),
@@ -105,6 +109,8 @@ class BeerCollectionDefinition extends PocketBaseCollectionDefinition<typeof bee
     return [
       textField('name', true),
       textField('slug', true, true),
+      numberField('price'),
+      numberField('par', { min: 2, noDecimal: true }),
       textField('brewery'),
       textField('style'),
       numberField('abv'),
@@ -125,6 +131,8 @@ class WineCollectionDefinition extends PocketBaseCollectionDefinition<typeof win
     return [
       textField('name', true),
       textField('slug', true, true),
+      numberField('price'),
+      numberField('par', { min: 2, noDecimal: true }),
       textField('producer'),
       textField('varietal'),
       textField('region'),

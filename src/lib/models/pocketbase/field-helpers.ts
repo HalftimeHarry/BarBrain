@@ -7,6 +7,12 @@ export type PocketBaseField = {
   options?: Record<string, unknown>;
 };
 
+type NumberFieldOptions = {
+  min?: number | null;
+  max?: number | null;
+  noDecimal?: boolean;
+};
+
 export function textField(name: string, required = false, unique = false): PocketBaseField {
   return {
     name,
@@ -29,7 +35,7 @@ export function editorField(name: string): PocketBaseField {
   };
 }
 
-export function numberField(name: string): PocketBaseField {
+export function numberField(name: string, options?: NumberFieldOptions): PocketBaseField {
   return {
     name,
     type: 'number',
@@ -37,9 +43,9 @@ export function numberField(name: string): PocketBaseField {
     presentable: true,
     unique: false,
     options: {
-      min: null,
-      max: null,
-      noDecimal: false
+      min: options?.min ?? null,
+      max: options?.max ?? null,
+      noDecimal: options?.noDecimal ?? false
     }
   };
 }

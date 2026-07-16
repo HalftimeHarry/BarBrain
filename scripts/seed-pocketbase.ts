@@ -26,6 +26,12 @@ type UpsertSummary = {
   imagesLinked: number;
 };
 
+type MinParCorrectionSummary = {
+  collection: 'spirits' | 'cocktails' | 'beer' | 'wine';
+  total: number;
+  corrected: number;
+};
+
 const builtInSeedsByCategory: Record<SeedCategory, SeedRecord[]> = {
   spirits: spiritsSeed,
   cocktails: cocktailsSeed,
@@ -50,6 +56,7 @@ const collectionByCategory: Partial<Record<SeedCategory, 'spirits' | 'cocktails'
 const imageDirectory = path.join(process.cwd(), 'imports/images/basic');
 const withImages = process.argv.includes('--with-images');
 const builtInOnly = process.argv.includes('--built-in-only');
+const MIN_DRINK_PAR = 2;
 
 function loadEnvFile(filePath: string) {
   if (!fs.existsSync(filePath)) return;
@@ -100,6 +107,25 @@ function extractProofFromNotes(notes: string | undefined) {
   return Number.isFinite(value) ? value : undefined;
 }
 
+function estimateParFromPrice(price: number | undefined) {
+  if (!Number.isFinite(price)) return undefined;
+
+  if (price <= 10) return 12;
+  if (price <= 15) return 10;
+  if (price <= 22) return 8;
+  if (price <= 35) return 6;
+  if (price <= 60) return 4;
+  if (price <= 100) return 3;
+  if (price <= 250) return 2;
+  return 1;
+}
+
+function getDrinkParValue(price: number | undefined) {
+  const estimatedPar = estimateParFromPrice(price);
+  if (!Number.isFinite(estimatedPar)) return MIN_DRINK_PAR;
+  return Math.max(MIN_DRINK_PAR, estimatedPar);
+}
+
 function toPayload(category: SeedCategory, record: SeedRecord) {
   const common = {
     name: record.name,
@@ -111,6 +137,8 @@ function toPayload(category: SeedCategory, record: SeedRecord) {
   if (category === 'spirits') {
     return {
       ...common,
+      price: record.price,
+      par: getDrinkParValue(record.price),
       category: record.category,
       brand: extractBrandFromNotes(record.notes),
       proof: extractProofFromNotes(record.notes)
@@ -120,6 +148,8 @@ function toPayload(category: SeedCategory, record: SeedRecord) {
   if (category === 'cocktails') {
     return {
       ...common,
+      price: record.price,
+      par: getDrinkParValue(record.price),
       category: record.category,
       baseSpirit: record.subcategory,
       ingredients: [],
@@ -130,6 +160,8 @@ function toPayload(category: SeedCategory, record: SeedRecord) {
   if (category === 'mocktails') {
     return {
       ...common,
+      price: record.price,
+      par: getDrinkParValue(record.price),
       category: 'Zero Proof',
       ingredients: [],
       method: record.notes
@@ -139,6 +171,8 @@ function toPayload(category: SeedCategory, record: SeedRecord) {
   if (category === 'beer') {
     return {
       ...common,
+      price: record.price,
+      par: getDrinkParValue(record.price),
       style: record.category
     };
   }
@@ -146,6 +180,8 @@ function toPayload(category: SeedCategory, record: SeedRecord) {
   if (category === 'wine') {
     return {
       ...common,
+      price: record.price,
+      par: getDrinkParValue(record.price),
       region: record.category,
       varietal: record.subcategory
     };
@@ -217,6 +253,30 @@ async function upsertRecord(
   }
 }
 
+async function enforceMinimumPar(
+  pb: PocketBase,
+  collection: 'spirits' | 'cocktails' | 'beer' | 'wine'
+): Promise<MinParCorrectionSummary> {
+  const records = await pb.collection(collection).getFullList({ sort: 'name' });
+  let corrected = 0;
+
+  for (const record of records) {
+    const currentPar = typeof record.par === 'number' ? record.par : null;
+    if (currentPar !== null && currentPar >= MIN_DRINK_PAR) {
+      continue;
+    }
+
+    await pb.collection(collection).update(record.id, { par: MIN_DRINK_PAR });
+    corrected += 1;
+  }
+
+  return {
+    collection,
+    total: records.length,
+    corrected
+  };
+}
+
 loadEnvFile('.env');
 
 const pocketBaseUrl = process.env.POCKETBASE_URL;
@@ -233,6 +293,7 @@ async function main() {
   await pb.admins.authWithPassword(pocketBaseAdminEmail, pocketBaseAdminPassword);
 
   const summaries: UpsertSummary[] = [];
+  const minParCorrections: MinParCorrectionSummary[] = [];
   const skippedCategories: Array<{ category: SeedCategory; reason: string }> = [];
 
   for (const [category, builtInRecords] of Object.entries(builtInSeedsByCategory) as Array<[SeedCategory, SeedRecord[]]>) {
@@ -269,6 +330,10 @@ async function main() {
     summaries.push(summary);
   }
 
+  for (const collection of ['spirits', 'cocktails', 'beer', 'wine'] as const) {
+    minParCorrections.push(await enforceMinimumPar(pb, collection));
+  }
+
   console.log(
     JSON.stringify(
       {
@@ -277,6 +342,7 @@ async function main() {
         builtInOnly,
         imageDirectory: path.relative(process.cwd(), imageDirectory),
         summaries,
+        minParCorrections,
         skippedCategories
       },
       null,

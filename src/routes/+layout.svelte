@@ -4,7 +4,7 @@
   import { page } from '$app/stores';
   import { catalogNavigation } from '$lib/navigation';
   import { ModeController, ModeFactory, ModeUrlController } from '$lib/mode/mode-controller';
-  import { DEFAULT_SERVICE_SHORTCUTS, FOOD_SERVICE_SHORTCUTS, WINE_SERVICE_SHORTCUTS } from '$lib/mode/service-shortcuts';
+  import { DEFAULT_SERVICE_SHORTCUTS, FOOD_SERVICE_SHORTCUTS, LIBRARY_SERVICE_SHORTCUTS, WINE_SERVICE_SHORTCUTS } from '$lib/mode/service-shortcuts';
 
   export let data;
 
@@ -57,16 +57,20 @@
   $: currentSearchParams = new URLSearchParams($page.url.searchParams);
   $: isCocktailsRoute = currentPath.startsWith('/cocktails');
   $: isFoodRoute = currentPath.startsWith('/food');
+  $: isLibraryRoute = currentPath.startsWith('/library');
   $: isWineRoute = currentPath.startsWith('/wine');
   $: serviceQuickLinks = isFoodRoute
     ? FOOD_SERVICE_SHORTCUTS
     : isCocktailsRoute
       ? DEFAULT_SERVICE_SHORTCUTS
+      : isLibraryRoute
+        ? LIBRARY_SERVICE_SHORTCUTS
       : isWineRoute
         ? WINE_SERVICE_SHORTCUTS
         : [];
   $: hasServiceShortcuts = serviceQuickLinks.length > 0;
-  $: shortcutsOpen = hasServiceShortcuts && (isCocktailsRoute || isFoodRoute || isWineRoute);
+  $: shortcutsOpen = hasServiceShortcuts && (isCocktailsRoute || isFoodRoute || isLibraryRoute || isWineRoute);
+  $: shortcutsLabel = isLibraryRoute ? 'Item shortcuts' : 'Service shortcuts';
 
   function normalizePathname(pathname: string) {
     if (!pathname) return '/';
@@ -184,6 +188,10 @@
     }
 
     return isActiveQuickLink(renderedHref);
+  }
+
+  function isEmphasizedServiceShortcut(link: { href: string }) {
+    return isActiveServiceShortcut(link);
   }
 
   function withActiveView(href: string) {
@@ -411,7 +419,7 @@
     </div>
   {/if}
 
-  <div class="mx-auto w-full max-w-7xl px-3 pb-2 sm:hidden">
+  <div class={`mx-auto w-full max-w-7xl px-3 pb-2 sm:hidden ${data?.user ? 'mt-4' : ''}`}>
     {#key currentPath}
       {#if data?.user || currentPath !== '/'}
         <nav class="grid grid-cols-3 gap-1.5 rounded-[1.25rem] border border-white/10 bg-white/5 p-1.5 backdrop-blur" aria-label="Primary navigation">
@@ -433,23 +441,23 @@
       {#if data?.user && activeDashboardView === 'server' && hasServiceShortcuts}
         <details class="group mt-2 rounded-[1.25rem] border border-white/10 bg-black/20 p-1.5" open={shortcutsOpen}>
           <summary class="flex cursor-pointer list-none items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white">
-            <span>Service shortcuts</span>
+            <span>{shortcutsLabel}</span>
             <span class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/15 text-stone-300 transition group-open:rotate-180" aria-hidden="true">
               <svg viewBox="0 0 20 20" fill="none" class="h-3 w-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M5 7.5l5 5 5-5" />
               </svg>
             </span>
-            <span class="sr-only">Toggle service shortcuts</span>
+            <span class="sr-only">Toggle {shortcutsLabel.toLowerCase()}</span>
           </summary>
 
-          <nav class="mt-2 grid grid-cols-2 gap-1.5" aria-label="Service quick links">
+          <nav class="mt-2 grid grid-cols-2 gap-1.5" aria-label={shortcutsLabel}>
             {#each serviceQuickLinks as link}
               <a
                 href={withActiveView(link.href)}
                   aria-current={isActiveServiceShortcut(link) ? 'page' : undefined}
-                  class={`flex items-center justify-center rounded-xl border px-2 py-1.5 text-[0.68rem] transition ${isActiveServiceShortcut(link) ? 'border-amber-200 bg-amber-300 text-[#1f1300] font-bold ring-2 ring-amber-100/35' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
+                  class={`flex items-center justify-center rounded-xl border px-2 py-1.5 text-[0.68rem] transition ${isEmphasizedServiceShortcut(link) ? 'border-amber-200 bg-amber-300 text-[#1f1300] font-bold ring-2 ring-amber-100/35' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
                 style={
-                    isActiveServiceShortcut(link)
+                    isEmphasizedServiceShortcut(link)
                     ? `border-color:${modeTheme.accentStrong};background:${modeTheme.accentBg};color:${modeTheme.accentText};box-shadow:0 0 0 1px ${modeTheme.accentBorder} inset, 0 10px 20px rgba(0,0,0,0.28);`
                     : ''
                 }
@@ -485,23 +493,23 @@
       {#if data?.user && activeDashboardView === 'server' && hasServiceShortcuts}
         <details class="group mt-2 rounded-[1.5rem] border border-white/10 bg-black/20 p-1.5 sm:p-2" open={shortcutsOpen}>
           <summary class="flex cursor-pointer list-none items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white sm:px-4 sm:py-2 sm:text-sm">
-            <span>Service shortcuts</span>
+            <span>{shortcutsLabel}</span>
             <span class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white/15 text-stone-300 transition group-open:rotate-180" aria-hidden="true">
               <svg viewBox="0 0 20 20" fill="none" class="h-3 w-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M5 7.5l5 5 5-5" />
               </svg>
             </span>
-            <span class="sr-only">Toggle service shortcuts</span>
+            <span class="sr-only">Toggle {shortcutsLabel.toLowerCase()}</span>
           </summary>
 
-          <nav class="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:flex lg:flex-wrap lg:items-center" aria-label="Service quick links">
+          <nav class="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:flex lg:flex-wrap lg:items-center" aria-label={shortcutsLabel}>
             {#each serviceQuickLinks as link}
               <a
                 href={withActiveView(link.href)}
                 aria-current={isActiveServiceShortcut(link) ? 'page' : undefined}
-                class={`flex items-center justify-center rounded-2xl border px-2 py-1.5 text-xs transition sm:px-4 sm:py-2 sm:text-sm ${isActiveServiceShortcut(link) ? 'border-amber-200 bg-amber-300 text-[#1f1300] font-bold shadow-lg shadow-black/35 ring-2 ring-amber-100/35' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
+                class={`flex items-center justify-center rounded-2xl border px-2 py-1.5 text-xs transition sm:px-4 sm:py-2 sm:text-sm ${isEmphasizedServiceShortcut(link) ? 'border-amber-200 bg-amber-300 text-[#1f1300] font-bold shadow-lg shadow-black/35 ring-2 ring-amber-100/35' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
                 style={
-                  isActiveServiceShortcut(link)
+                  isEmphasizedServiceShortcut(link)
                     ? `border-color:${modeTheme.accentStrong};background:${modeTheme.accentBg};color:${modeTheme.accentText};box-shadow:0 0 0 1px ${modeTheme.accentBorder} inset, 0 10px 20px rgba(0,0,0,0.28);`
                     : ''
                 }

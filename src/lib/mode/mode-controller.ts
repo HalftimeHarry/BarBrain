@@ -32,7 +32,7 @@ export type ModeViewMetadata = {
 
 export class ModeFactory {
   static readonly MODES: DashboardView[] = ['overall', 'server', 'quick', 'custom'];
-  static readonly SERVER_NAV_LABELS = ['Food', 'Cocktails', 'Beer', 'Wine', 'Desserts', 'Favorites'];
+  static readonly SERVER_NAV_LABELS = ['Food', 'Cocktails', 'Beer', 'Wine', 'Desserts', 'Items'];
   static readonly QUICK_NAV_LABELS = ['Cocktails', 'Beer', 'Wine', 'Food', 'Desserts'];
   static readonly QUICK_SHORTCUTS: HeaderNavItem[] = [
     { href: '/cocktails/classic-favorites', label: 'Classic Favorites' },
