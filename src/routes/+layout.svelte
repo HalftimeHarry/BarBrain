@@ -229,6 +229,7 @@
     data?.user && activeDashboardView === 'overall'
       ? adminNavigation.map((item) => ({ ...item, href: withActiveView(item.href) }))
       : filteredNavigation.map((item) => ({ ...item, href: withActiveView(item.href) }));
+  $: isSinglePrimaryNav = mainNavigation.length === 1;
 </script>
 
 <svelte:head>
@@ -422,12 +423,12 @@
   <div class={`mx-auto w-full max-w-7xl px-3 pb-2 sm:hidden ${data?.user ? 'mt-4' : ''}`}>
     {#key currentPath}
       {#if data?.user || currentPath !== '/'}
-        <nav class="grid grid-cols-3 gap-1.5 rounded-[1.25rem] border border-white/10 bg-white/5 p-1.5 backdrop-blur" aria-label="Primary navigation">
+        <nav class={`grid ${isSinglePrimaryNav ? 'grid-cols-1' : 'grid-cols-3'} gap-1.5 rounded-[1.25rem] border border-white/10 bg-white/5 p-1.5 backdrop-blur`} aria-label="Primary navigation">
           {#each mainNavigation as item}
             <a
               href={item.href}
               aria-current={isActiveNav(item.href) ? 'page' : undefined}
-              class={`flex items-center justify-center rounded-xl border px-2 py-1.5 text-[0.68rem] transition ${isActiveNav(item.href) ? 'border-amber-200 bg-amber-300 text-[#1f1300] font-bold ring-2 ring-amber-100/35' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
+              class={`flex items-center justify-center rounded-xl border px-2 transition ${isSinglePrimaryNav ? 'py-3 text-sm font-semibold' : 'py-1.5 text-[0.68rem]'} ${isActiveNav(item.href) ? 'border-amber-200 bg-amber-300 text-[#1f1300] font-bold ring-2 ring-amber-100/35' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
               style={dashboardPillStyle(isActiveNav(item.href), item.href)}
             >
               {item.label}
@@ -474,12 +475,12 @@
   <div class="mx-auto hidden w-full max-w-7xl px-3 pb-2 sm:block sm:px-6 lg:px-8">
     {#key currentPath}
       {#if data?.user || currentPath !== '/'}
-        <nav class="grid grid-cols-2 gap-1.5 rounded-[1.5rem] border border-white/10 bg-white/5 p-1.5 backdrop-blur sm:grid-cols-3 sm:gap-2 sm:p-2 lg:flex lg:flex-wrap lg:items-center" aria-label="Primary navigation">
+        <nav class={`${isSinglePrimaryNav ? 'grid grid-cols-1' : 'grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center'} gap-1.5 rounded-[1.5rem] border border-white/10 bg-white/5 p-1.5 backdrop-blur sm:gap-2 sm:p-2`} aria-label="Primary navigation">
           {#each mainNavigation as item}
             <a
               href={item.href}
               aria-current={isActiveNav(item.href) ? 'page' : undefined}
-              class={`flex items-center justify-center rounded-2xl border px-2 py-1.5 text-xs transition sm:px-4 sm:py-3 sm:text-sm lg:w-auto ${isActiveNav(item.href) ? 'border-amber-200 bg-amber-300 text-[#1f1300] shadow-lg shadow-black/35 font-bold ring-2 ring-amber-100/35' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
+              class={`flex items-center justify-center rounded-2xl border px-2 text-xs transition sm:px-4 sm:text-sm ${isSinglePrimaryNav ? 'py-4 sm:py-4 text-base sm:text-base lg:w-full' : 'py-1.5 sm:py-3 lg:w-auto'} ${isActiveNav(item.href) ? 'border-amber-200 bg-amber-300 text-[#1f1300] shadow-lg shadow-black/35 font-bold ring-2 ring-amber-100/35' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
               style={dashboardPillStyle(isActiveNav(item.href), item.href)}
             >
               {item.label}
