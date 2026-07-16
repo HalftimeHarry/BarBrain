@@ -51,7 +51,7 @@
               id="dashboard-search"
               type="search"
               bind:value={query}
-              placeholder="Find cocktails, beer, wine, food, desserts, items, import..."
+              placeholder="Find cocktails, beer, wine, food, desserts, import..."
               class="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-base text-white outline-none placeholder:text-stone-500"
             />
           </div>

@@ -10,6 +10,5 @@ export const catalogNavigation: NavItem[] = [
   { href: '/wine', icon: '🍷', label: 'Wine' },
   { href: '/food', icon: '🍽', label: 'Food' },
   { href: '/desserts', icon: '🍰', label: 'Desserts' },
-  { href: '/library', icon: '⭐', label: 'Items' },
   { href: '/admin/import', icon: '📥', label: 'Import Data' }
 ];

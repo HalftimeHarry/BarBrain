@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import { page } from '$app/stores';
 
   export type LibraryRecordGridItem = {
@@ -27,6 +28,8 @@
   )}`;
 
   let filterQuery = '';
+  let lastSyncedQuery = '';
+  let autoOpenedEditId: string | null = null;
   let activeEditItem: EditableLibraryRecordGridItem | null = null;
   let itemOverrides: Record<string, Partial<EditableLibraryRecordGridItem>> = {};
   let draftName = '';
@@ -38,6 +41,11 @@
   let selectedImagePreview = '';
 
   $: activeView = $page.url.searchParams.get('view');
+  $: queryFilter = $page.url.searchParams.get('q') ?? '';
+  $: if (queryFilter !== lastSyncedQuery) {
+    filterQuery = queryFilter;
+    lastSyncedQuery = queryFilter;
+  }
   $: resolvedItems = items.map((item) => ({
     ...item,
     ...itemOverrides[item.id],
@@ -46,6 +54,14 @@
       ...(itemOverrides[item.id]?.source ?? {})
     }
   }));
+  $: requestedEditId = $page.url.searchParams.get('edit');
+  $: if (requestedEditId && requestedEditId !== autoOpenedEditId) {
+    const requestedItem = resolvedItems.find((item) => item.id === requestedEditId);
+    if (requestedItem) {
+      openEditModal(requestedItem as EditableLibraryRecordGridItem);
+      autoOpenedEditId = requestedEditId;
+    }
+  }
   $: normalizedFilter = filterQuery.trim().toLowerCase();
   $: filteredItems = normalizedFilter
     ? resolvedItems.filter((item) => [item.name, item.meta, item.description, item.tags.join(' ')].join(' ').toLowerCase().includes(normalizedFilter))
@@ -72,13 +88,23 @@
     selectedImagePreview = '';
   }
 
-  function closeEditModal() {
+  function resetEditState() {
     if (selectedImagePreview.startsWith('blob:')) {
       URL.revokeObjectURL(selectedImagePreview);
     }
     activeEditItem = null;
     selectedImageName = '';
     selectedImagePreview = '';
+  }
+
+  async function closeEditModal() {
+    resetEditState();
+    await goto('/?view=all', {
+      replaceState: true,
+      keepFocus: true,
+      noScroll: true,
+      invalidateAll: false
+    });
   }
 
   function onModalBackdropClick(event: MouseEvent) {
@@ -129,7 +155,7 @@
       }
     };
 
-    closeEditModal();
+    void closeEditModal();
   }
 </script>
 
@@ -165,7 +191,7 @@
       <p class="text-sm text-stone-400">{filteredItems.length} of {items.length} items</p>
     </div>
 
-    <div class="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3">
       {#if filteredItems.length === 0}
         <p class="rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-stone-300 col-span-2 xl:col-span-3">
           {emptyMessage}
@@ -173,8 +199,8 @@
       {/if}
 
       {#each filteredItems as item}
-        <article class="rounded-xl border border-white/10 bg-white/5 p-3 text-white sm:rounded-[1.5rem] sm:p-4">
-          <div class="mb-2">
+        <article class="flex min-h-[18rem] min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-white/5 p-3 text-white sm:rounded-[1.5rem] sm:p-4">
+          <div class="mb-3 sm:mb-4">
             <button
               type="button"
               class="w-full rounded-xl border border-white/15 bg-black/25 px-3 py-2 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-stone-200 transition hover:bg-white/10 sm:text-[0.7rem]"
@@ -188,25 +214,27 @@
             alt={item.name}
             loading="lazy"
             on:error={handleImageError}
-            class="h-20 w-full rounded-lg object-cover sm:h-24 sm:rounded-xl"
+            class="h-36 w-full rounded-lg object-cover sm:h-32 sm:rounded-xl"
           />
-          {#if item.meta}
-            <p class="mt-2 text-[0.65rem] uppercase tracking-[0.16em] text-amber-100/80 sm:mt-3 sm:text-xs sm:tracking-[0.2em]">{item.meta}</p>
-          {/if}
-          <h2 class="mt-1.5 text-sm font-semibold leading-tight sm:mt-2 sm:text-lg">{item.name}</h2>
-          {#if item.description}
-            <p class="mt-2 text-xs leading-5 text-stone-300 sm:mt-3 sm:text-sm sm:leading-6">{item.description}</p>
-          {/if}
-          {#if item.tags.length > 0}
-            <div class="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2">
-              {#each item.tags as tag}
-                <span class="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[0.65rem] uppercase tracking-[0.14em] text-stone-300 sm:px-2.5 sm:text-[0.7rem] sm:tracking-[0.16em]">{tag}</span>
-              {/each}
-            </div>
-          {/if}
-          {#if item.par !== null}
-            <p class="mt-3 text-xs uppercase tracking-[0.16em] text-emerald-100/80">Par {item.par}</p>
-          {/if}
+          <div class="mt-3 flex flex-1 min-w-0 flex-col">
+            {#if item.meta}
+              <p class="max-w-full break-words text-[0.65rem] uppercase tracking-[0.16em] text-amber-100/80 sm:text-xs sm:tracking-[0.2em]">{item.meta}</p>
+            {/if}
+            <h2 class="mt-1.5 break-words text-sm font-semibold leading-tight sm:mt-2 sm:text-lg">{item.name}</h2>
+            {#if item.description}
+              <p class="mt-2 break-words text-xs leading-5 text-stone-300 sm:mt-3 sm:text-sm sm:leading-6">{item.description}</p>
+            {/if}
+            {#if item.tags.length > 0}
+              <div class="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2">
+                {#each item.tags as tag}
+                  <span class="rounded-full border border-white/10 bg-black/20 px-2 py-1 text-[0.65rem] uppercase tracking-[0.14em] text-stone-300 sm:px-2.5 sm:text-[0.7rem] sm:tracking-[0.16em]">{tag}</span>
+                {/each}
+              </div>
+            {/if}
+            {#if item.par !== null}
+              <p class="mt-auto pt-3 text-xs uppercase tracking-[0.16em] text-emerald-100/80">Par {item.par}</p>
+            {/if}
+          </div>
         </article>
       {/each}
     </div>

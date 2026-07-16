@@ -31,8 +31,7 @@ export type ModeViewMetadata = {
 };
 
 export class ModeFactory {
-  static readonly MODES: DashboardView[] = ['overall', 'server', 'quick', 'custom'];
-  static readonly SERVER_NAV_LABELS = ['Items'];
+  static readonly MODES: DashboardView[] = ['server'];
   static readonly QUICK_NAV_LABELS = ['Cocktails', 'Beer', 'Wine', 'Food', 'Desserts'];
   static readonly QUICK_SHORTCUTS: HeaderNavItem[] = [
     { href: '/cocktails/classic-favorites', label: 'Classic Favorites' },
@@ -41,19 +40,15 @@ export class ModeFactory {
   ];
 
   static normalize(raw: unknown): DashboardView {
-    const value = String(raw ?? 'overall');
+    const value = String(raw ?? 'server');
+    if (value === 'all') return 'server';
     if (value === 'floor') return 'server';
-    if (value === 'service') return 'quick';
-    return this.MODES.includes(value as DashboardView) ? (value as DashboardView) : 'overall';
+    if (value === 'service') return 'server';
+    return this.MODES.includes(value as DashboardView) ? (value as DashboardView) : 'server';
   }
 
   static createModeOptions(): ModeOption[] {
-    return [
-      { value: 'overall', label: 'Admin' },
-      { value: 'server', label: 'Server' },
-      { value: 'quick', label: 'Quick Server' },
-      { value: 'custom', label: 'Custom' }
-    ];
+    return [{ value: 'server', label: 'Server' }];
   }
 
   static createViewMetadata(): Record<DashboardView, ModeViewMetadata> {
@@ -188,7 +183,7 @@ export class ModeController {
   }
 
   getActiveModeLabel(): string {
-    return this.getModeOptions().find((item) => item.value === this.mode)?.label ?? 'Admin';
+    return this.getModeOptions().find((item) => item.value === this.mode)?.label ?? 'Server';
   }
 
   getAdminNavigation(): HeaderNavItem[] {
@@ -196,7 +191,7 @@ export class ModeController {
   }
 
   getModeNavigation(): HeaderNavItem[] {
-    if (this.mode === 'server') return this.provider.orderedByLabels(ModeFactory.SERVER_NAV_LABELS);
+    if (this.mode === 'server') return [];
     if (this.mode === 'quick') return ModeFactory.QUICK_SHORTCUTS;
     if (this.mode === 'custom') return this.provider.fromSelection(this.customSelection, ModeFactory.QUICK_NAV_LABELS);
     return this.provider.orderedByLabels(ModeFactory.QUICK_NAV_LABELS);
@@ -225,7 +220,7 @@ export class DashboardModeController {
 
   getDisplayNavigation(): NavItem[] {
     if (this.mode === 'overall') return [];
-    if (this.mode === 'server') return this.provider.orderedByLabels(ModeFactory.SERVER_NAV_LABELS);
+    if (this.mode === 'server') return [];
     if (this.mode === 'quick') return this.provider.orderedByLabels(ModeFactory.QUICK_NAV_LABELS);
 
     const selected = this.getSelectedNavigation();
@@ -253,17 +248,19 @@ export class ModeUrlController {
   }
 
   static applyView(target: string, view: DashboardView, fallback = '/dashboard'): string {
+    const viewParam = view === 'server' ? 'all' : view;
+
     if (!target.startsWith('/')) {
-      return `${fallback}?view=${encodeURIComponent(view)}`;
+      return `${fallback}?view=${encodeURIComponent(viewParam)}`;
     }
 
     try {
       const url = new URL(target, 'http://barbrain.local');
-      url.searchParams.set('view', view);
+      url.searchParams.set('view', viewParam);
       const query = url.searchParams.toString();
       return `${url.pathname}${query ? `?${query}` : ''}${url.hash}`;
     } catch {
-      return `${fallback}?view=${encodeURIComponent(view)}`;
+      return `${fallback}?view=${encodeURIComponent(viewParam)}`;
     }
   }
 }
