@@ -1,9 +1,22 @@
 <script lang="ts">
-  import { page } from '$app/stores';
-  $: activeView = $page.url.searchParams.get('view');
-  function withView(href: string) {
-    return activeView ? `${href}?view=${encodeURIComponent(activeView)}` : href;
-  }
+  import LibraryDebugPanel from '$lib/components/library/LibraryDebugPanel.svelte';
+  import LibraryRecordGrid from '$lib/components/library/LibraryRecordGrid.svelte';
+
+  export let data: {
+    libraryCollections: {
+      wine: import('$lib/components/library/LibraryRecordGrid.svelte').LibraryRecordGridItem[];
+    };
+    libraryDebug: {
+      enabled: boolean;
+      loadedAt: string;
+      collections: Array<{
+        id: string;
+        label: string;
+        count: number;
+        error: string;
+      }>;
+    };
+  };
 </script>
 <svelte:head><title>Library - Wine - BarBrain</title></svelte:head>
-<section class="py-8 sm:py-12"><div class="max-w-4xl space-y-6"><a href={withView('/library')} class="inline-flex items-center gap-2 text-sm text-stone-300 hover:text-white"><span aria-hidden="true">←</span>Back to Library</a><div class="space-y-3"><p class="text-sm uppercase tracking-[0.35em] text-amber-200/70">Library</p><h1 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">Wine</h1><p class="max-w-3xl text-base leading-7 text-stone-300">Unified browse space for wine references and notes.</p></div></div></section>
+<div class="space-y-4 sm:space-y-6"><LibraryDebugPanel debug={data.libraryDebug} /><LibraryRecordGrid title="Wine" description="Live wine records from PocketBase with searchable producer, varietal, region, notes, and tags." items={data.libraryCollections.wine} emptyMessage="No wine records match that search." /></div>

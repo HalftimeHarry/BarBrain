@@ -29,3 +29,13 @@ export const WINE_SERVICE_SHORTCUTS: ServiceShortcut[] = [
   { href: '/wine?q=sparkling', label: 'Sparkling' },
   { href: '/wine?q=rose', label: 'Rose' }
 ];
+
+export const LIBRARY_SERVICE_SHORTCUTS: ServiceShortcut[] = [
+  { href: '/library', label: 'All' },
+  { href: '/library/cocktails', label: 'Cocktails' },
+  { href: '/library/beer', label: 'Beer' },
+  { href: '/library/wine', label: 'Wine' },
+  { href: '/library/food', label: 'Food' },
+  { href: '/library/desserts', label: 'Desserts' },
+  { href: '/library/spirits', label: 'Spirits' }
+];

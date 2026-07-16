@@ -23,6 +23,8 @@ export const baseCatalogInputSchema = z.object({
 });
 
 export const spiritInputSchema = baseCatalogInputSchema.extend({
+  price: z.number().optional(),
+  par: z.number().min(2).optional(),
   brand: z.string().optional(),
   category: z.string().optional(),
   proof: z.number().optional(),
@@ -32,6 +34,8 @@ export const spiritInputSchema = baseCatalogInputSchema.extend({
 });
 
 export const cocktailInputSchema = baseCatalogInputSchema.extend({
+  price: z.number().optional(),
+  par: z.number().min(2).optional(),
   baseSpirit: z.string().optional(),
   category: z.string().optional(),
   glassware: z.string().optional(),
@@ -41,6 +45,8 @@ export const cocktailInputSchema = baseCatalogInputSchema.extend({
 });
 
 export const beerInputSchema = baseCatalogInputSchema.extend({
+  price: z.number().optional(),
+  par: z.number().min(2).optional(),
   brewery: z.string().optional(),
   style: z.string().optional(),
   abv: z.number().optional(),
@@ -49,6 +55,8 @@ export const beerInputSchema = baseCatalogInputSchema.extend({
 });
 
 export const wineInputSchema = baseCatalogInputSchema.extend({
+  price: z.number().optional(),
+  par: z.number().min(2).optional(),
   producer: z.string().optional(),
   varietal: z.string().optional(),
   region: z.string().optional(),
