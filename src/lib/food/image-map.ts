@@ -5,6 +5,31 @@ export type FoodImageLookupInput = {
 
 const imageExtensions = ['png', 'jpg'] as const;
 
+const knownFoodImageKeys = new Set([
+  'cheese-and-charcuterie-board',
+  'chicken-tenders',
+  'chilled-oysters',
+  'food-cheese-and-charcuterie-board',
+  'food-chicken-tenders',
+  'food-chilled-oysters',
+  'food-fried-spanish-sausage',
+  'food-grilled-cheese-v',
+  'food-grilled-double-lamb-chop',
+  'food-house-bread-v',
+  'food-mezze-board-vg',
+  'food-smoked-beet-salad',
+  'food-the-guild-burger',
+  'food-wedge-salad',
+  'fried-spanish-sausage',
+  'grilled-cheese-v',
+  'grilled-double-lamb-chop',
+  'house-bread-v',
+  'mezze-board-vg',
+  'smoked-beet-salad',
+  'the-guild-burger',
+  'wedge-salad'
+]);
+
 const foodImageAliases: Record<string, string> = {
   'food-house-bread': 'food-house-bread-v',
   'house-bread': 'house-bread-v',
@@ -53,11 +78,15 @@ function normalizeImageKey(value: string) {
 function candidatePathsFromBase(base: string) {
   const normalized = normalizeImageKey(base);
   if (!normalized) return [];
+  if (/^[a-z0-9]{15}$/.test(normalized)) return [];
 
   const alias = foodImageAliases[normalized];
   const candidateKeys = alias ? [alias, normalized] : [normalized];
+  const knownCandidateKeys = candidateKeys.filter((candidateKey) => knownFoodImageKeys.has(candidateKey));
 
-  return candidateKeys.flatMap((candidateKey) =>
+  if (knownCandidateKeys.length === 0) return [];
+
+  return knownCandidateKeys.flatMap((candidateKey) =>
     imageExtensions.map((extension) => `/images/food/${candidateKey}.${extension}`)
   );
 }
@@ -65,5 +94,7 @@ function candidatePathsFromBase(base: string) {
 export function buildFoodImageCandidates(input: FoodImageLookupInput) {
   const idKey = normalizeImageKey(input.id);
   const nameKey = normalizeImageKey(input.name);
-  return [...new Set([...candidatePathsFromBase(idKey), ...candidatePathsFromBase(nameKey)])];
+  const idCandidates = idKey && !/^[a-z0-9]{15}$/.test(idKey) ? candidatePathsFromBase(idKey) : [];
+  const nameCandidates = nameKey && !/^[a-z0-9]{15}$/.test(nameKey) ? candidatePathsFromBase(nameKey) : [];
+  return [...new Set([...nameCandidates, ...idCandidates])];
 }

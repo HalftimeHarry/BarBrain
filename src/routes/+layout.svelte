@@ -13,6 +13,7 @@
   let filteredNavigation = [];
   let adminNavigation = [];
   let dashboardViewOptions = [];
+  let hasModeSelection = false;
   let userMenuDetails: HTMLDetailsElement | null = null;
   let mobileModeModalOpen = false;
   $: debugSession = $page.url.searchParams.get('debugSession') === '1';
@@ -40,16 +41,12 @@
     Array.isArray(data?.dashboardCustomSelection) ? data.dashboardCustomSelection : []
   );
   $: dashboardViewOptions = modeController.getModeOptions();
+  $: hasModeSelection = dashboardViewOptions.length > 1;
   $: modeTheme = modeController.getTheme();
   $: appBackground = `radial-gradient(circle_at_top, ${modeTheme.tint}, transparent 32%), linear-gradient(180deg, ${modeTheme.baseTop} 0%, ${modeTheme.baseMid} 40%, ${modeTheme.baseBottom} 100%)`;
-  $: dashboardViewQuery = data?.user ? `view=${encodeURIComponent(activeDashboardView)}` : '';
+  $: dashboardViewQuery = data?.user ? 'view=all' : '';
   $: modeRedirectTarget = ModeUrlController.createRedirectTarget($page.url.pathname, $page.url.searchParams);
-  $: homeHref =
-    !data?.user
-      ? '/'
-      : activeDashboardView === 'server'
-        ? `/food?${dashboardViewQuery}`
-        : `/cocktails?${dashboardViewQuery}`;
+  $: homeHref = '/?view=all';
   $: activeDashboardViewLabel = modeController.getActiveModeLabel();
   $: currentPath = $page.url.pathname;
   $: normalizedCurrentPath = normalizePathname(currentPath);
@@ -70,7 +67,7 @@
         : [];
   $: hasServiceShortcuts = serviceQuickLinks.length > 0;
   $: shortcutsOpen = hasServiceShortcuts && (isCocktailsRoute || isFoodRoute || isLibraryRoute || isWineRoute);
-  $: shortcutsLabel = isLibraryRoute ? 'Item shortcuts' : 'Service shortcuts';
+  $: shortcutsLabel = isLibraryRoute ? 'Filter' : 'Service shortcuts';
 
   function normalizePathname(pathname: string) {
     if (!pathname) return '/';
@@ -94,6 +91,17 @@
     const normalized = normalizePathname(pathname);
     if (normalized === '/') return '';
     return normalized.split('/')[1] ?? '';
+  }
+
+  function catalogSectionFromPath(pathname: string) {
+    const normalized = normalizePathname(pathname);
+    const parts = normalized.split('/').filter(Boolean);
+
+    if (parts[0] === 'library') {
+      return parts[1] ?? '';
+    }
+
+    return parts[0] ?? '';
   }
 
   function activePillStyle(active: boolean) {
@@ -128,8 +136,8 @@
     if (!targetPath) return false;
     if (targetPath === '/') return normalizedCurrentPath === '/';
 
-    const targetSection = topLevelSection(targetPath);
-    const currentSection = topLevelSection(normalizedCurrentPath);
+    const targetSection = catalogSectionFromPath(targetPath);
+    const currentSection = normalizedCurrentPath === '/' ? ($page.url.searchParams.get('section') ?? '') : catalogSectionFromPath(normalizedCurrentPath);
 
     if (targetSection && currentSection) {
       return targetSection === currentSection;
@@ -151,6 +159,7 @@
 
     const relevantKeys = new Set<string>(['q']);
     for (const key of targetUrl.searchParams.keys()) {
+      if (key === 'view') continue;
       relevantKeys.add(key);
     }
 
@@ -229,6 +238,7 @@
     data?.user && activeDashboardView === 'overall'
       ? adminNavigation.map((item) => ({ ...item, href: withActiveView(item.href) }))
       : filteredNavigation.map((item) => ({ ...item, href: withActiveView(item.href) }));
+  $: isSinglePrimaryNav = mainNavigation.length === 1;
 </script>
 
 <svelte:head>
@@ -261,7 +271,7 @@
         </div>
       </a>
 
-        {#if data?.user}
+        {#if data?.user && hasModeSelection}
           <details class="group mt-3 hidden w-full rounded-2xl border border-white/10 bg-white/5 p-3 sm:block" open={$page.url.pathname === '/dashboard'}>
           <summary class="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-white sm:gap-3 sm:text-sm">
             <span>Mode: {activeDashboardViewLabel}</span>
@@ -309,7 +319,7 @@
     </div>
 
       <div class={`${data?.user ? 'absolute left-3 right-3 top-2 z-20 flex items-start justify-between sm:static sm:ml-auto sm:w-auto sm:items-center sm:justify-end sm:gap-3' : 'ml-auto flex w-full items-center justify-end gap-2 sm:w-auto sm:gap-3'}`}>
-      {#if data?.user}
+      {#if data?.user && hasModeSelection}
         <button
           type="button"
           class="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-stone-100 transition hover:bg-white/15 sm:hidden"
@@ -327,8 +337,8 @@
       {/if}
 
       {#if data?.user}
-        <details class="group relative" bind:this={userMenuDetails}>
-          <summary class="flex cursor-pointer list-none items-center gap-3 rounded-full border px-4 py-2 text-sm transition" style={userChipStyle()}>
+        <details class="group relative z-40" bind:this={userMenuDetails}>
+          <summary class="flex cursor-pointer list-none items-center gap-3 rounded-full border px-4 py-2 text-sm transition hover:brightness-110" style={userChipStyle()}>
             <span class="grid h-8 w-8 place-items-center rounded-full text-xs font-semibold uppercase" style={`background:${modeTheme.accentBg};color:${modeTheme.accentText};`}>
               {data.user.name.slice(0, 2)}
             </span>
@@ -339,24 +349,36 @@
             </span>
           </summary>
 
-          <div class="absolute right-0 mt-3 w-72 rounded-[1.5rem] border border-white/10 bg-[#111114] p-3 shadow-2xl shadow-black/50">
+          <div class="absolute left-0 top-full z-50 mt-2 w-[min(18rem,calc(100vw-1.5rem))] rounded-[1.5rem] border border-white/10 bg-[#111114] p-3 shadow-2xl shadow-black/50 sm:w-72">
             <div class="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <p class="text-xs uppercase tracking-[0.3em] text-stone-500">Signed in</p>
-              <p class="mt-2 text-base font-medium text-white">{data.user.name}</p>
-              <p class="mt-1 text-sm text-stone-400">{data.user.email}</p>
-              <p class="mt-2 inline-flex rounded-full border px-3 py-1 text-xs uppercase tracking-[0.25em]" style={userBadgeStyle()}>
-                {data.role}
-              </p>
+              <div class="flex items-center gap-3">
+                <span class="grid h-11 w-11 flex-none place-items-center rounded-2xl text-sm font-semibold uppercase" style={`background:${modeTheme.accentBg};color:${modeTheme.accentText};`}>
+                  {data.user.name.slice(0, 2)}
+                </span>
+                <div class="min-w-0">
+                  <p class="text-[0.65rem] uppercase tracking-[0.3em] text-stone-500">Account</p>
+                  <p class="truncate text-base font-semibold text-white">{data.user.name}</p>
+                </div>
+              </div>
+
+              <div class="mt-3 flex items-center gap-2">
+                <p class="truncate text-sm text-stone-400">{data.user.email}</p>
+                <p class="inline-flex rounded-full border px-2.5 py-1 text-[0.65rem] uppercase tracking-[0.22em]" style={userBadgeStyle()}>
+                  {data.role}
+                </p>
+              </div>
             </div>
 
-            <form method="POST" action="/logout" class="mt-3">
+            <div class="mt-3 border-t border-white/10 pt-3">
+              <form method="POST" action="/logout">
               <button
                 type="submit"
-                class="flex w-full items-center justify-center rounded-2xl bg-white/5 px-4 py-3 text-sm font-medium text-white transition hover:bg-white/10"
+                class="flex w-full items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-stone-100 transition hover:border-amber-300/40 hover:bg-amber-300/10 hover:text-white"
               >
                 Log out
               </button>
-            </form>
+              </form>
+            </div>
           </div>
         </details>
       {:else}
@@ -378,7 +400,7 @@
     </div>
   </header>
 
-  {#if data?.user && mobileModeModalOpen}
+  {#if data?.user && hasModeSelection && mobileModeModalOpen}
     <div class="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:hidden" role="dialog" aria-modal="true" aria-label="Mode selection" on:click={(event) => event.currentTarget === event.target && closeMobileModeModal()}>
       <div class="absolute inset-0 bg-black/70 backdrop-blur-[1px]"></div>
       <div class="relative w-full max-w-sm rounded-[1.25rem] border border-white/10 bg-[#111114] p-4 shadow-2xl shadow-black/60">
@@ -421,13 +443,13 @@
 
   <div class={`mx-auto w-full max-w-7xl px-3 pb-2 sm:hidden ${data?.user ? 'mt-4' : ''}`}>
     {#key currentPath}
-      {#if data?.user || currentPath !== '/'}
-        <nav class="grid grid-cols-3 gap-1.5 rounded-[1.25rem] border border-white/10 bg-white/5 p-1.5 backdrop-blur" aria-label="Primary navigation">
+      {#if (data?.user || currentPath !== '/') && mainNavigation.length > 0}
+        <nav class={`grid ${isSinglePrimaryNav ? 'grid-cols-1' : 'grid-cols-3'} gap-1.5 rounded-[1.25rem] border border-white/10 bg-white/5 p-1.5 backdrop-blur`} aria-label="Primary navigation">
           {#each mainNavigation as item}
             <a
               href={item.href}
               aria-current={isActiveNav(item.href) ? 'page' : undefined}
-              class={`flex items-center justify-center rounded-xl border px-2 py-1.5 text-[0.68rem] transition ${isActiveNav(item.href) ? 'border-amber-200 bg-amber-300 text-[#1f1300] font-bold ring-2 ring-amber-100/35' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
+              class={`flex items-center justify-center rounded-xl border px-2 transition ${isSinglePrimaryNav ? 'py-3 text-sm font-semibold' : 'py-1.5 text-[0.68rem]'} ${isActiveNav(item.href) ? 'border-amber-200 bg-amber-300 text-[#1f1300] font-bold ring-2 ring-amber-100/35' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
               style={dashboardPillStyle(isActiveNav(item.href), item.href)}
             >
               {item.label}
@@ -473,13 +495,13 @@
 
   <div class="mx-auto hidden w-full max-w-7xl px-3 pb-2 sm:block sm:px-6 lg:px-8">
     {#key currentPath}
-      {#if data?.user || currentPath !== '/'}
-        <nav class="grid grid-cols-2 gap-1.5 rounded-[1.5rem] border border-white/10 bg-white/5 p-1.5 backdrop-blur sm:grid-cols-3 sm:gap-2 sm:p-2 lg:flex lg:flex-wrap lg:items-center" aria-label="Primary navigation">
+      {#if (data?.user || currentPath !== '/') && mainNavigation.length > 0}
+        <nav class={`${isSinglePrimaryNav ? 'grid grid-cols-1' : 'grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center'} gap-1.5 rounded-[1.5rem] border border-white/10 bg-white/5 p-1.5 backdrop-blur sm:gap-2 sm:p-2`} aria-label="Primary navigation">
           {#each mainNavigation as item}
             <a
               href={item.href}
               aria-current={isActiveNav(item.href) ? 'page' : undefined}
-              class={`flex items-center justify-center rounded-2xl border px-2 py-1.5 text-xs transition sm:px-4 sm:py-3 sm:text-sm lg:w-auto ${isActiveNav(item.href) ? 'border-amber-200 bg-amber-300 text-[#1f1300] shadow-lg shadow-black/35 font-bold ring-2 ring-amber-100/35' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
+              class={`flex items-center justify-center rounded-2xl border px-2 text-xs transition sm:px-4 sm:text-sm ${isSinglePrimaryNav ? 'py-4 sm:py-4 text-base sm:text-base lg:w-full' : 'py-1.5 sm:py-3 lg:w-auto'} ${isActiveNav(item.href) ? 'border-amber-200 bg-amber-300 text-[#1f1300] shadow-lg shadow-black/35 font-bold ring-2 ring-amber-100/35' : 'border-white/10 bg-black/20 text-stone-300 hover:bg-white/10 hover:text-white'}`}
               style={dashboardPillStyle(isActiveNav(item.href), item.href)}
             >
               {item.label}

@@ -1,8 +1,21 @@
 <script lang="ts">
+  import { page } from '$app/stores';
+
   export let data;
   export let form;
 
-  let activeAuth: 'login' | 'register' | null = data.initialAuth;
+  let activeAuth: 'login' | 'register' | null = data.user ? null : data.initialAuth;
+  let filterQuery = '';
+
+  const sessionFilters = [
+    { label: 'All', section: 'all' },
+    { label: 'Cocktails', section: 'cocktails' },
+    { label: 'Beer', section: 'beer' },
+    { label: 'Wine', section: 'wine' },
+    { label: 'Food', section: 'food' },
+    { label: 'Desserts', section: 'desserts' },
+    { label: 'Spirits', section: 'spirits' }
+  ] as const;
 
   const quickActions = [
     { label: 'Create account', tone: 'bg-emerald-500 text-stone-950 hover:bg-emerald-400', action: 'register' as const },
@@ -26,11 +39,162 @@
     admin_access_required: 'That area is reserved for team members with an admin role.'
   } as const;
 
+  const fallbackImage = `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="#3b1604"/><stop offset="100%" stop-color="#111114"/></linearGradient></defs><rect width="640" height="420" fill="url(#g)"/><text x="50%" y="52%" text-anchor="middle" font-family="sans-serif" font-size="26" fill="#fff7ed" fill-opacity="0.9">Image Pending</text></svg>`
+  )}`;
+
   function getNoticeMessage(value: string) {
     return value === 'admin_access_required' ? notices.admin_access_required : '';
   }
+
+  function filterHref(section: string) {
+    const params = new URLSearchParams($page.url.searchParams);
+    params.set('view', 'all');
+
+    if (section === 'all') {
+      params.delete('section');
+    } else {
+      params.set('section', section);
+    }
+
+    const query = params.toString();
+    return query ? `/?${query}` : '/';
+  }
+
+  function handleImageError(event: Event) {
+    const img = event.currentTarget;
+    if (!(img instanceof HTMLImageElement)) return;
+
+    let candidates: string[] = [];
+    try {
+      candidates = JSON.parse(img.dataset.candidates ?? '[]') as string[];
+    } catch {
+      candidates = [];
+    }
+
+    const currentIndex = Number(img.dataset.imageIndex ?? '0');
+    const nextIndex = currentIndex + 1;
+
+    if (nextIndex < candidates.length) {
+      img.dataset.imageIndex = String(nextIndex);
+      img.src = candidates[nextIndex];
+      return;
+    }
+
+    if (img.src !== fallbackImage) img.src = fallbackImage;
+  }
+
+  $: normalizedFilterQuery = filterQuery.trim().toLowerCase();
+  $: selectedSectionRaw = ($page.url.searchParams.get('section') ?? 'all').toLowerCase();
+  $: activeSection = sessionFilters.some((item) => item.section === selectedSectionRaw) ? selectedSectionRaw : 'all';
+  $: activeSectionLabel = sessionFilters.find((item) => item.section === activeSection)?.label ?? 'All';
+  $: itemsHeading = activeSection === 'all' ? 'All items' : `${activeSectionLabel} items`;
+  $: searchLabel = activeSection === 'all' ? 'Search items' : `Search ${activeSectionLabel.toLowerCase()} items`;
+  $: searchPlaceholder = activeSection === 'all' ? 'Search all items...' : `Search ${activeSectionLabel.toLowerCase()} items...`;
+  $: filteredSessionFilters = normalizedFilterQuery
+    ? sessionFilters.filter((item) => item.label.toLowerCase().includes(normalizedFilterQuery))
+    : sessionFilters;
+  $: sectionFilteredHomeItems = activeSection === 'all'
+    ? (data.homeItems ?? [])
+    : (data.homeItems ?? []).filter((item) => item.collectionId === activeSection);
+  $: filteredHomeItems = normalizedFilterQuery
+    ? sectionFilteredHomeItems.filter((item) => {
+        const haystack = [item.name, item.meta, item.description, item.collectionLabel].join(' ').toLowerCase();
+        return haystack.includes(normalizedFilterQuery);
+      })
+    : sectionFilteredHomeItems;
+
+  $: if (data.user && activeAuth !== null) {
+    activeAuth = null;
+  }
 </script>
 
+{#if data.user}
+  <section class="mx-auto flex min-h-[calc(100vh-6rem)] max-w-6xl flex-col justify-start pt-3 pb-8 sm:pt-4 sm:pb-12">
+    <div class="rounded-[2.25rem] border border-white/10 bg-black/25 p-5 shadow-2xl shadow-black/30 backdrop-blur sm:p-8">
+      <nav aria-label="Items breadcrumb" class="mb-4 text-sm text-stone-300">
+        <ol class="flex flex-wrap items-center gap-2">
+          <li>
+            <a href="/?view=all" class="transition hover:text-white">Home</a>
+          </li>
+          <li aria-hidden="true" class="text-stone-500">/</li>
+          <li class="font-medium text-emerald-100">Items</li>
+          <li aria-hidden="true" class="text-stone-500">/</li>
+          <li class="font-medium text-white">{activeSectionLabel}</li>
+          {#if normalizedFilterQuery}
+            <li aria-hidden="true" class="text-stone-500">/</li>
+            <li class="font-medium text-stone-300">Search</li>
+          {/if}
+        </ol>
+      </nav>
+
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        {#each filteredSessionFilters as item}
+          <a
+            href={filterHref(item.section)}
+            aria-current={item.section === activeSection ? 'page' : undefined}
+            class={`inline-flex items-center justify-center rounded-2xl border px-4 py-3 text-sm font-medium transition ${item.section === activeSection ? 'border-emerald-500 bg-emerald-800 text-emerald-50 font-bold shadow-lg shadow-emerald-950/40 ring-2 ring-emerald-700/70 scale-[1.01]' : 'border-white/10 bg-white/5 text-white hover:border-emerald-700/70 hover:bg-emerald-800/35'}`}
+          >
+            {item.label}
+          </a>
+        {/each}
+      </div>
+
+      <div class="mt-5 max-w-md">
+        <label for="service-filter-search" class="text-xs uppercase tracking-[0.25em] text-stone-400">{searchLabel}</label>
+        <input
+          id="service-filter-search"
+          type="search"
+          bind:value={filterQuery}
+          placeholder={searchPlaceholder}
+          class="mt-2 w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white outline-none placeholder:text-stone-500"
+        />
+      </div>
+
+      <div class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
+        <p class="text-xs uppercase tracking-[0.25em] text-stone-400">{itemsHeading}</p>
+        {#if filteredHomeItems.length === 0}
+          <p class="mt-3 text-sm text-stone-400">No items match that search.</p>
+        {:else}
+          <ul class="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
+            {#each filteredHomeItems as item}
+              <li>
+                <div class="flex h-full min-h-[10.5rem] flex-col rounded-2xl border border-white/10 bg-black/20 p-3 text-sm text-stone-200 transition hover:border-amber-300/35 hover:bg-amber-300/10">
+                  {#if data.canAccessImport}
+                    <a
+                      href={item.editHref}
+                      class="mb-3 block w-full rounded-xl border border-white/20 bg-white/5 px-2.5 py-1.5 text-center text-xs font-semibold uppercase tracking-[0.14em] text-stone-100 transition hover:border-amber-300/50 hover:bg-amber-300/20"
+                    >
+                      Update
+                    </a>
+                  {/if}
+
+                  <div class="flex flex-1 items-start gap-3">
+                    <img
+                      src={(item.imageUrl || item.imageCandidates?.[0] || fallbackImage)}
+                      alt={item.name}
+                      loading="lazy"
+                      data-image-index="0"
+                      data-candidates={JSON.stringify(item.imageUrl ? [item.imageUrl, ...(item.imageCandidates ?? [])] : (item.imageCandidates ?? []))}
+                      on:error={handleImageError}
+                      class="h-20 w-20 flex-none rounded-xl object-cover"
+                    />
+                    <a href={item.href} class="min-w-0 flex-1">
+                      <span class="block truncate text-sm font-semibold text-white">{item.name}</span>
+                      <span class="mt-1 block text-xs text-stone-400">{item.collectionLabel}{item.meta ? ` • ${item.meta}` : ''}</span>
+                    </a>
+                    <span aria-hidden="true" class="text-stone-400">→</span>
+                  </div>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+
+    </div>
+  </section>
+{:else}
 <section class="mx-auto flex min-h-[calc(100vh-6rem)] max-w-6xl flex-col justify-start pt-3 pb-8 sm:pt-4 sm:pb-12">
   <div class="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
     <div class="p-2 sm:p-4">
@@ -208,3 +372,4 @@
     </div>
   </div>
 </section>
+{/if}

@@ -5,6 +5,29 @@ export type CocktailImageLookupInput = {
 
 const imageExtensions = ['png', 'jpg'] as const;
 
+const knownCocktailImageKeys = new Set([
+  'bloody-bull',
+  'clean-sheet',
+  'double-take',
+  'dry-martini',
+  'espresso-martini',
+  'false-promise',
+  'improved-margarita-cocktail',
+  'manhattan-cocktail-old-formula-2',
+  'old-fashioned-whiskey-cocktail',
+  'the-guild-daiquiri',
+  'cocktail-bloody-bull',
+  'cocktail-clean-sheet',
+  'cocktail-double-take',
+  'cocktail-dry-martini',
+  'cocktail-espresso-martini',
+  'cocktail-false-promise',
+  'cocktail-improved-margarita-cocktail',
+  'cocktail-manhattan-cocktail-old-formula-2',
+  'cocktail-old-fashioned-whiskey-cocktail',
+  'cocktail-the-guild-daiquiri'
+]);
+
 const cocktailImageAliases: Record<string, string> = {
   'classic-favorites': 'dry-martini',
   'classic-american-bar-favorites': 'dry-martini',
@@ -35,18 +58,27 @@ function normalizeImageKey(value: string) {
 function candidatePathsFromBase(base: string) {
   const normalized = normalizeImageKey(base);
   if (!normalized) return [];
+  if (isLikelyPocketBaseId(normalized)) return [];
 
   const alias = cocktailImageAliases[normalized];
-  const prefixedKey = `cocktail-${normalized}`;
-  const candidateKeys = alias ? [alias, prefixedKey, normalized] : [prefixedKey, normalized];
+  const candidateKeys = alias ? [alias] : [`cocktail-${normalized}`, normalized];
 
-  return candidateKeys.flatMap((candidateKey) =>
+  const knownCandidateKeys = candidateKeys.filter((candidateKey) => knownCocktailImageKeys.has(candidateKey));
+  if (knownCandidateKeys.length === 0) return [];
+
+  return knownCandidateKeys.flatMap((candidateKey) =>
     imageExtensions.map((extension) => `/images/cocktails/${candidateKey}.${extension}`)
   );
+}
+
+function isLikelyPocketBaseId(value: string) {
+  return /^[a-z0-9]{15}$/.test(value);
 }
 
 export function buildCocktailImageCandidates(input: CocktailImageLookupInput) {
   const idKey = normalizeImageKey(input.id);
   const nameKey = normalizeImageKey(input.name);
-  return [...new Set([...candidatePathsFromBase(idKey), ...candidatePathsFromBase(nameKey)])];
+  const idCandidates = idKey && !isLikelyPocketBaseId(idKey) ? candidatePathsFromBase(idKey) : [];
+  const nameCandidates = nameKey && !isLikelyPocketBaseId(nameKey) ? candidatePathsFromBase(nameKey) : [];
+  return [...new Set([...nameCandidates, ...idCandidates])];
 }
