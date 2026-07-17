@@ -13,6 +13,7 @@ export type LibraryCollectionKey = 'cocktails' | 'beer' | 'wine' | 'food' | 'des
 
 export type LibraryListItem = {
   id: string;
+  collectionId: LibraryCollectionKey;
   slug: string;
   name: string;
   meta: string;
@@ -164,6 +165,7 @@ export class ItemsProvider {
 
     return {
       id: String(record.id ?? ''),
+      collectionId: config.id,
       slug: String(record.slug ?? ''),
       name: String(record.name ?? ''),
       meta: config.mapMeta(record),

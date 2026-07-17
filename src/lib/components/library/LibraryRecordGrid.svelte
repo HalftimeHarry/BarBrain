@@ -1,27 +1,17 @@
 <script lang="ts">
+  import { browser } from '$app/environment';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
+  import { onMount } from 'svelte';
+  import type { LibraryListItem } from '$lib/server/items-controller';
 
-  export type LibraryRecordGridItem = {
-    id: string;
-    slug: string;
-    name: string;
-    meta: string;
-    description: string;
-    imageUrl: string;
-    tags: string[];
-    par: number | null;
-    source: Record<string, string | number | boolean | string[] | null>;
-  };
-
-  type EditableLibraryRecordGridItem = LibraryRecordGridItem & {
-    source: Record<string, string | number | boolean | string[] | null>;
-  };
+  type EditableLibraryRecordGridItem = LibraryListItem;
 
   export let title: string;
   export let description: string;
-  export let items: LibraryRecordGridItem[] = [];
+  export let items: LibraryListItem[] = [];
   export let emptyMessage = 'No items available.';
+  const localStorageKey = 'barbrain.library.itemOverrides.v1';
 
   const fallbackImage = `data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="#3b1604"/><stop offset="100%" stop-color="#111114"/></linearGradient></defs><rect width="640" height="420" fill="url(#g)"/><text x="50%" y="52%" text-anchor="middle" font-family="sans-serif" font-size="26" fill="#fff7ed" fill-opacity="0.9">Image Pending</text></svg>`
@@ -39,6 +29,9 @@
   let draftPar = '';
   let selectedImageName = '';
   let selectedImagePreview = '';
+  let selectedImageFile: File | null = null;
+  let saveError = '';
+  let isSaving = false;
 
   $: activeView = $page.url.searchParams.get('view');
   $: queryFilter = $page.url.searchParams.get('q') ?? '';
@@ -67,6 +60,19 @@
     ? resolvedItems.filter((item) => [item.name, item.meta, item.description, item.tags.join(' ')].join(' ').toLowerCase().includes(normalizedFilter))
     : resolvedItems;
 
+  onMount(() => {
+    if (!browser) return;
+
+    const stored = localStorage.getItem(localStorageKey);
+    if (!stored) return;
+
+    try {
+      itemOverrides = JSON.parse(stored) as typeof itemOverrides;
+    } catch {
+      localStorage.removeItem(localStorageKey);
+    }
+  });
+
   function withView(href: string) {
     return activeView ? `${href}?view=${encodeURIComponent(activeView)}` : href;
   }
@@ -86,6 +92,8 @@
     draftPar = item.par === null ? '' : String(item.par);
     selectedImageName = '';
     selectedImagePreview = '';
+    selectedImageFile = null;
+    saveError = '';
   }
 
   function resetEditState() {
@@ -95,11 +103,27 @@
     activeEditItem = null;
     selectedImageName = '';
     selectedImagePreview = '';
+    selectedImageFile = null;
+    saveError = '';
   }
 
   async function closeEditModal() {
+    const section = activeEditItem?.collectionId;
     resetEditState();
-    await goto('/?view=all', {
+
+    if (section) {
+      await goto(`/?view=all&section=${encodeURIComponent(section)}`, {
+        replaceState: true,
+        keepFocus: true,
+        noScroll: true,
+        invalidateAll: false
+      });
+      return;
+    }
+
+    const nextUrl = new URL($page.url);
+    nextUrl.searchParams.delete('edit');
+    await goto(`${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`, {
       replaceState: true,
       keepFocus: true,
       noScroll: true,
@@ -120,6 +144,7 @@
     if (!(input instanceof HTMLInputElement)) return;
 
     const file = input.files?.[0];
+    selectedImageFile = file ?? null;
     selectedImageName = file?.name ?? '';
 
     if (selectedImagePreview.startsWith('blob:')) {
@@ -129,38 +154,118 @@
     selectedImagePreview = file ? URL.createObjectURL(file) : '';
   }
 
-  function saveEditDraft() {
+  function persistOverrides() {
+    if (!browser) return;
+
+    try {
+      localStorage.setItem(localStorageKey, JSON.stringify(itemOverrides));
+    } catch {
+      // Fallback to a lighter payload if quota is exceeded.
+      try {
+        const compactOverrides = Object.fromEntries(
+          Object.entries(itemOverrides).map(([id, override]) => {
+            const source = override.source
+              ? Object.fromEntries(Object.entries(override.source).filter(([key]) => key !== 'imageUrl'))
+              : undefined;
+
+            return [
+              id,
+              {
+                ...override,
+                imageUrl: undefined,
+                source
+              }
+            ];
+          })
+        );
+
+        localStorage.setItem(localStorageKey, JSON.stringify(compactOverrides));
+      } catch {
+        // Non-blocking: persistence is best effort and should never fail the save flow.
+      }
+    }
+  }
+
+  async function saveEditDraft() {
     if (!activeEditItem) return;
 
-    const nextTags = draftTags
-      .split(',')
-      .map((tag) => tag.trim())
-      .filter(Boolean);
-    const parsedPar = draftPar.trim() === '' ? null : Number(draftPar);
+    saveError = '';
+    isSaving = true;
 
-    itemOverrides[activeEditItem.id] = {
-      ...itemOverrides[activeEditItem.id],
-      name: draftName.trim() || activeEditItem.name,
-      meta: draftMeta.trim(),
-      description: draftDescription.trim(),
-      tags: nextTags,
-      par: Number.isFinite(parsedPar) ? parsedPar : null,
-      imageUrl: selectedImagePreview || activeEditItem.imageUrl,
-      source: {
-        ...activeEditItem.source,
-        name: draftName.trim() || activeEditItem.name,
-        notes: draftDescription.trim(),
-        tags: nextTags,
-        par: Number.isFinite(parsedPar) ? (parsedPar as number) : null
+    try {
+      const nextTags = draftTags
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter(Boolean);
+      const parsedPar = draftPar.trim() === '' ? null : Number(draftPar);
+      let nextImageUrl = activeEditItem.imageUrl;
+
+      if (selectedImageFile) {
+        const uploadFormData = new FormData();
+        uploadFormData.set('collectionId', activeEditItem.collectionId);
+        uploadFormData.set('recordId', activeEditItem.id);
+        uploadFormData.set('image', selectedImageFile);
+
+        const response = await fetch('/library/image-upload', {
+          method: 'POST',
+          body: uploadFormData
+        });
+
+        if (!response.ok) {
+          let message = 'Unable to persist the image to PocketBase.';
+          try {
+            const payload = (await response.json()) as { message?: string };
+            if (payload?.message) message = payload.message;
+          } catch {
+            // Ignore parse errors and keep default message.
+          }
+          saveError = message;
+          return;
+        }
+
+        try {
+          const payload = (await response.json()) as { imageUrl?: string };
+          if (payload?.imageUrl) {
+            nextImageUrl = payload.imageUrl;
+          }
+        } catch {
+          // Ignore payload parsing issues and keep the existing image URL.
+        }
       }
-    };
 
-    void closeEditModal();
+      itemOverrides = {
+        ...itemOverrides,
+        [activeEditItem.id]: {
+          ...itemOverrides[activeEditItem.id],
+          name: draftName.trim() || activeEditItem.name,
+          meta: draftMeta.trim(),
+          description: draftDescription.trim(),
+          tags: nextTags,
+          par: Number.isFinite(parsedPar) ? parsedPar : null,
+          imageUrl: nextImageUrl,
+          source: {
+            ...activeEditItem.source,
+            name: draftName.trim() || activeEditItem.name,
+            notes: draftDescription.trim(),
+            tags: nextTags,
+            par: Number.isFinite(parsedPar) ? (parsedPar as number) : null,
+            imageUrl: nextImageUrl
+          }
+        }
+      };
+
+      persistOverrides();
+
+      await closeEditModal();
+    } catch (error) {
+      saveError = error instanceof Error ? error.message : 'Unable to save this item right now.';
+    } finally {
+      isSaving = false;
+    }
   }
 </script>
 
 <section class="py-4 sm:py-8">
-  <div class="max-w-5xl space-y-4 sm:space-y-6">
     <div class="space-y-2 sm:space-y-3">
       <nav aria-label="Breadcrumb" class="text-sm text-stone-300">
         <ol class="flex flex-wrap items-center gap-2">
@@ -238,7 +343,6 @@
         </article>
       {/each}
     </div>
-  </div>
 </section>
 
 {#if activeEditItem}
@@ -268,6 +372,10 @@
       </div>
 
       <p class="mt-3 text-sm text-stone-300">Edit the loaded fields for this item. These changes update the current list view only.</p>
+
+      {#if saveError}
+        <p class="mt-3 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-100">{saveError}</p>
+      {/if}
 
       <img
         src={selectedImagePreview || activeEditItem.imageUrl || fallbackImage}
@@ -317,7 +425,7 @@
 
       <div class="mt-4 flex justify-end gap-3">
         <button type="button" class="rounded-2xl border border-white/20 bg-black/25 px-4 py-2 text-sm text-stone-200" on:click={closeEditModal}>Cancel</button>
-        <button type="button" class="rounded-2xl border border-amber-300/40 bg-amber-300/15 px-4 py-2 text-sm font-medium text-amber-100" on:click={saveEditDraft}>Save to list</button>
+        <button type="button" class="rounded-2xl border border-amber-300/40 bg-amber-300/15 px-4 py-2 text-sm font-medium text-amber-100 disabled:cursor-not-allowed disabled:opacity-60" on:click={saveEditDraft} disabled={isSaving}>Save to list</button>
       </div>
     </div>
   </div>

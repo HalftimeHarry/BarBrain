@@ -1,19 +1,23 @@
 <script lang="ts">
   import LibraryDebugPanel from '$lib/components/library/LibraryDebugPanel.svelte';
-  import LibraryRecordGrid, { type LibraryRecordGridItem } from '$lib/components/library/LibraryRecordGrid.svelte';
+  import LibraryRecordGrid from '$lib/components/library/LibraryRecordGrid.svelte';
+  import type { LibraryListItem } from '$lib/server/items-controller';
 
   export let data: {
     libraryCollections: {
-      cocktails: LibraryRecordGridItem[];
-      beer: LibraryRecordGridItem[];
-      wine: LibraryRecordGridItem[];
-      food: LibraryRecordGridItem[];
-      desserts: LibraryRecordGridItem[];
-      spirits: LibraryRecordGridItem[];
+      cocktails: LibraryListItem[];
+      beer: LibraryListItem[];
+      wine: LibraryListItem[];
+      food: LibraryListItem[];
+      desserts: LibraryListItem[];
+      spirits: LibraryListItem[];
     };
     libraryDebug: {
       enabled: boolean;
       loadedAt: string;
+      totalCount: number;
+      collectionCount: number;
+      errorCount: number;
       collections: Array<{
         id: string;
         label: string;
