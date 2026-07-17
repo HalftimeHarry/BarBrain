@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { browser } from '$app/environment';
   import { page } from '$app/stores';
+  import { onMount } from 'svelte';
 
   export let data;
   export let form;
@@ -38,6 +40,8 @@
   const notices = {
     admin_access_required: 'That area is reserved for team members with an admin role.'
   } as const;
+
+  const localStorageKey = 'barbrain.library.itemOverrides.v1';
 
   const fallbackImage = `data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="#3b1604"/><stop offset="100%" stop-color="#111114"/></linearGradient></defs><rect width="640" height="420" fill="url(#g)"/><text x="50%" y="52%" text-anchor="middle" font-family="sans-serif" font-size="26" fill="#fff7ed" fill-opacity="0.9">Image Pending</text></svg>`
@@ -83,6 +87,24 @@
 
     if (img.src !== fallbackImage) img.src = fallbackImage;
   }
+
+  onMount(() => {
+    if (!browser) return;
+
+    const stored = localStorage.getItem(localStorageKey);
+    if (!stored) return;
+
+    try {
+      const overrides = JSON.parse(stored) as Record<string, Partial<{ imageUrl: string }>>;
+      data.homeItems = (data.homeItems ?? []).map((item) => ({
+        ...item,
+        ...(overrides[item.id] ?? {}),
+        imageUrl: overrides[item.id]?.imageUrl ?? item.imageUrl
+      }));
+    } catch {
+      localStorage.removeItem(localStorageKey);
+    }
+  });
 
   $: normalizedFilterQuery = filterQuery.trim().toLowerCase();
   $: selectedSectionRaw = ($page.url.searchParams.get('section') ?? 'all').toLowerCase();

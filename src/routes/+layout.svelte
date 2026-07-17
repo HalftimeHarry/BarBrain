@@ -255,7 +255,21 @@
   <div class="min-w-0 flex-1">
   <header class="relative mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:items-start sm:gap-4 sm:px-6 sm:py-5 lg:px-8">
     <div class="min-w-0 flex w-full flex-1 justify-center sm:justify-start lg:w-auto">
-      <a href={homeHref} class="flex items-center gap-2 sm:flex-row sm:items-center sm:gap-4">
+      <a href="/" class="flex items-center gap-2 sm:hidden">
+        <div class="grid h-14 w-24 rounded-2xl border-0 bg-transparent shadow-none">
+          <img
+            src="/images/assests/Bar%20Brain.png"
+            alt="BarBrain logo"
+            class="h-full w-full object-contain"
+          />
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs font-semibold uppercase tracking-[0.25em]" style={`color:${modeTheme.accentStrong};text-shadow:0 0 10px ${modeTheme.chipBg};`}>
+            BarBrain
+          </p>
+        </div>
+      </a>
+      <a href={homeHref} class="hidden items-center gap-2 sm:flex sm:flex-row sm:items-center sm:gap-4">
         <div class="grid h-14 w-24 rounded-2xl border-0 bg-transparent shadow-none sm:h-32 sm:w-40 md:h-36 md:w-44 lg:h-40 lg:w-48 sm:rounded-3xl sm:border-0 sm:bg-transparent sm:shadow-none">
           <img
             src="/images/assests/Bar%20Brain.png"
